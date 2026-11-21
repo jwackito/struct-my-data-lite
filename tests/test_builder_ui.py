@@ -143,3 +143,65 @@ def test_builder_enter_on_description_adds_and_focuses_sibling():
 def test_builder_generates_schema_code_from_collected_fields():
     script = _builder_script()
     assert "buildSchemaCode(currentModelName(), collectFields(fieldList))" in script
+
+
+# --- Block B: layout and hierarchy -----------------------------------------
+
+
+def test_builder_uses_schema_name_label():
+    html = _html()
+    assert 'data-i18n="Schema Name"' in html
+    assert 'data-i18n="Model Name"' not in html
+
+
+def test_builder_has_sticky_header():
+    html = _html()
+    assert 'id="builder-sticky"' in html
+    assert ".builder-sticky" in html
+    assert "position: sticky" in html
+
+
+def test_builder_has_internal_scroll_area():
+    html = _html()
+    assert 'id="builder-scroll"' in html
+    assert "overflow-y: auto" in html
+    assert "calc(100vh" in html
+
+
+def test_builder_has_secondary_toolbar():
+    html = _html()
+    for element_id in ["field-filter", "field-count", "collapse-all", "expand-all"]:
+        assert f'id="{element_id}"' in html, f"missing #{element_id}"
+
+
+def test_builder_sticky_header_contains_name_and_saved_schemas():
+    html = _html()
+    sticky = html.index('id="builder-sticky"')
+    select = html.index('id="template-select"')
+    scroll = html.index('id="builder-scroll"')
+    assert sticky < select < scroll
+
+
+def test_builder_js_supports_filter_count_and_collapse():
+    script = _builder_script()
+    for function_name in ["applyFieldFilter", "updateFieldCount", "setAllNested"]:
+        assert f"function {function_name}(" in script, (
+            f"missing function: {function_name}"
+        )
+
+
+def test_builder_i18n_has_block_b_keys():
+    import json
+
+    i18n_dir = REPO_ROOT / "app" / "i18n"
+    en = json.loads((i18n_dir / "en.json").read_text(encoding="utf-8"))
+    es = json.loads((i18n_dir / "es.json").read_text(encoding="utf-8"))
+    for key in [
+        "Schema Name",
+        "Filter fields...",
+        "Collapse all",
+        "Expand all",
+        "Total fields",
+    ]:
+        assert key in en, f"missing en key: {key}"
+        assert key in es, f"missing es key: {key}"
