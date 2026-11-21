@@ -65,7 +65,7 @@ def test_builder_supports_nested_fields():
         assert token in script, f"missing nested-field token: {token}"
 
     # Nested rows are collected recursively and regenerated from children.
-    assert "f.children = collectFields(nc)" in script
+    assert "field.children = collectFields(nc)" in script
     assert "addFieldFromData(c, level + 1, nc)" in script
     assert "scan(f.children || [])" in script
 
@@ -74,12 +74,13 @@ def test_builder_field_row_anatomy():
     script = _builder_script()
     for class_name in [
         "drag-handle",
+        "toggle-nested",
         "field-name",
         "field-type",
         "field-optional",
         "field-default",
         "field-desc",
-        "move-field",
+        "duplicate-field",
         "remove-field",
     ]:
         assert f'className = "{class_name}"' in script, f"missing .{class_name}"
@@ -202,6 +203,83 @@ def test_builder_i18n_has_block_b_keys():
         "Collapse all",
         "Expand all",
         "Total fields",
+    ]:
+        assert key in en, f"missing en key: {key}"
+        assert key in es, f"missing es key: {key}"
+
+
+# --- Block C: row actions and tree visuals ---------------------------------
+
+
+def test_builder_chevron_sits_before_field_name():
+    script = _builder_script()
+    chevron = script.index("row.appendChild(toggleBtn);")
+    name = script.index("row.appendChild(nameInput);")
+    assert chevron < name
+
+
+def test_builder_chevron_uses_visibility_to_keep_column_alignment():
+    script = _builder_script()
+    assert 'toggleBtn.style.visibility = "hidden"' in script
+    assert 'toggleBtn.style.visibility = "visible"' in script
+    assert 'toggleBtn.style.display = "none"' not in script
+
+
+def test_builder_nested_guides_indent_24px_per_level():
+    html = _html()
+    assert "border-left" in html
+    for indent in ["margin-left: 24px", "margin-left: 1.5rem"]:
+        if indent in html:
+            break
+    else:
+        raise AssertionError("nested fields do not indent by 24px per level")
+    # Nested rows must not add their own extra offset on top of the guide.
+    assert ".field-row-nested {\n      margin-left" not in html
+
+
+def test_builder_removes_redundant_move_arrows():
+    script = _builder_script()
+    assert 'className = "move-field"' not in script
+    assert "function moveField" not in script
+    assert 'window.t("Move up")' not in script
+    assert 'window.t("Move down")' not in script
+
+
+def test_builder_nested_add_label_names_parent_field():
+    script = _builder_script()
+    assert "function updateNestedAddLabel(" in script
+    assert """window.t('+ Add sub-field in "{name}"', { name:""" in script
+    assert 'nameInput.addEventListener("input", function () {' in script
+
+
+def test_builder_duplicate_field_clones_children_recursively():
+    script = _builder_script()
+    for function_name in [
+        "duplicateField",
+        "rowToField",
+        "uniqueSiblingName",
+    ]:
+        assert f"function {function_name}(" in script, (
+            f"missing function: {function_name}"
+        )
+    assert "addFieldFromData(data" in script
+    assert 'className = "duplicate-field"' in script
+
+
+def test_builder_duplicate_avoids_sibling_name_collisions():
+    script = _builder_script()
+    assert 'base + "_copy"' in script
+
+
+def test_builder_i18n_has_block_c_keys():
+    import json
+
+    i18n_dir = REPO_ROOT / "app" / "i18n"
+    en = json.loads((i18n_dir / "en.json").read_text(encoding="utf-8"))
+    es = json.loads((i18n_dir / "es.json").read_text(encoding="utf-8"))
+    for key in [
+        '+ Add sub-field in "{name}"',
+        "Duplicate field",
     ]:
         assert key in en, f"missing en key: {key}"
         assert key in es, f"missing es key: {key}"

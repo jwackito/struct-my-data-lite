@@ -192,20 +192,17 @@
       color: #b91c1c;
       background: transparent;
     }
-    .field-row .move-field {
-      padding: 0.1rem 0.4rem;
+    .field-row .duplicate-field {
+      padding: 0.2rem 0.45rem;
       background: transparent;
       color: #6b7280;
-      font-size: 0.8rem;
-      line-height: 1.2;
-      border: 1px solid #d1d5db;
-      border-radius: 3px;
-      cursor: pointer;
+      font-size: 0.95rem;
+      line-height: 1;
       align-self: center;
     }
-    .field-row .move-field:hover {
-      background: #f3f4f6;
+    .field-row .duplicate-field:hover {
       color: #1a1a1a;
+      background: transparent;
     }
     .field-row .toggle-nested {
       padding: 0.15rem 0.35rem;
@@ -226,9 +223,6 @@
       opacity: 0.4;
     }
 
-    .field-row-nested {
-      margin-left: 0.5rem;
-    }
     .field-row-nested input, .field-row-nested select {
       font-size: 0.75rem;
     }
@@ -241,9 +235,10 @@
       display: flex;
       flex-direction: column;
       gap: 0.4rem;
-      margin: 0.4rem 0 0.2rem 1.2rem;
+      margin: 0.4rem 0 0.2rem;
+      margin-left: 1.5rem;
       padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-      border-left: 2px solid #e5e7eb;
+      border-left: 1px solid #d1d5db;
       background: #fafafa;
       border-radius: 0 4px 4px 0;
     }
@@ -264,8 +259,7 @@
 
     @media (max-width: 640px) {
       .field-row .field-desc { flex: 1 1 100%; }
-      .field-row-nested { margin-left: 0; }
-      .nested-fields { margin-left: 0.5rem; }
+      .nested-fields { margin-left: 1rem; }
       .builder-scroll { max-height: none; }
     }
 
@@ -458,6 +452,11 @@
     [data-theme="dark"] .error { color: #fca5a5; background: #3b1a1a; border-color: #7f1d1d; }
     [data-theme="dark"] .btn:hover, [data-theme="dark"] #add-field:hover { background: #3b82f6; }
     [data-theme="dark"] .field-row .remove-field:hover { color: #fca5a5; }
+    [data-theme="dark"] .field-row .duplicate-field { color: #9ca3af; }
+    [data-theme="dark"] .field-row .duplicate-field:hover { color: #e5e5e5; }
+    [data-theme="dark"] .nested-fields { border-left-color: #4b5563; background: #232323; }
+    [data-theme="dark"] .nested-add-field { border-color: #4b5563; color: #9ca3af; }
+    [data-theme="dark"] .nested-add-field:hover { background: #2d2d2d; color: #e5e5e5; }
     [data-theme="dark"] .validation-error { color: #fca5a5; background: #3b1a1a; border-color: #7f1d1d; }
     [data-theme="dark"] .templates-row button { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
   </style>
@@ -682,6 +681,82 @@
         handle.addEventListener("pointercancel", endDrag);
       }
 
+      function updateNestedAddLabel(row) {
+        var addBtn = row.querySelector(
+          ":scope > .nested-fields > .nested-add-field"
+        );
+        if (!addBtn) return;
+        var nameInput = row.querySelector(".field-name");
+        var name = nameInput ? nameInput.value.trim() : "";
+        addBtn.textContent = name
+          ? window.t('+ Add sub-field in "{name}"', { name: name })
+          : window.t("+ Add sub-field");
+      }
+
+      function rowToField(row) {
+        var nameEl = row.querySelector(".field-name");
+        var name = nameEl ? nameEl.value.trim() : "";
+        if (!name) return null;
+        var typeEl = row.querySelector(".field-type");
+        var descEl = row.querySelector(".field-desc");
+        var optEl = row.querySelector(".field-optional");
+        var defEl = row.querySelector(".field-default");
+        var type = typeEl ? typeEl.value : "str";
+        var field = {
+          name: name,
+          type: type,
+          description: descEl ? descEl.value.trim() : "",
+          optional: optEl ? optEl.checked : false,
+          "default": (defEl && defEl.style.display !== "none")
+            ? defEl.value.trim()
+            : "",
+          children: []
+        };
+        if (NESTED[type]) {
+          var nc = row.querySelector(".nested-fields");
+          if (nc) field.children = collectFields(nc);
+        }
+        return field;
+      }
+
+      function uniqueSiblingName(container, base) {
+        var names = {};
+        container
+          .querySelectorAll(":scope > .field-row > .field-name")
+          .forEach(function (el) {
+            names[el.value.trim()] = true;
+          });
+        if (!names[base]) return base;
+        var candidate = base + "_copy";
+        var i = 2;
+        while (names[candidate]) {
+          candidate = base + "_copy_" + i;
+          i += 1;
+        }
+        return candidate;
+      }
+
+      function duplicateField(row) {
+        var container = row.parentElement;
+        if (!container) return;
+        var data = rowToField(row);
+        var nameInput = row.querySelector(".field-name");
+        if (!data) {
+          if (nameInput) nameInput.focus();
+          return;
+        }
+        data.name = uniqueSiblingName(container, data.name);
+        var level = Number(row.dataset.level) || 0;
+        var newRow = addFieldFromData(data, level, container);
+        if (!newRow) return;
+        container.insertBefore(newRow, row.nextSibling);
+        toggleEmptyState(container);
+        updateFieldCount();
+        if (filterInput && filterInput.value.trim()) applyFieldFilter();
+        maybeRefreshPreview();
+        newRow.querySelector(".field-name").focus();
+      }
+
       function createFieldRow(name, type, desc, optional, defaultVal, level) {
         level = level || 0;
         var row = document.createElement("div");
@@ -699,6 +774,7 @@
         nameInput.value = name || "";
         nameInput.addEventListener("input", function () {
           validateFieldName(this);
+          updateNestedAddLabel(row);
         });
 
         var typeSelect = document.createElement("select");
@@ -742,33 +818,17 @@
         toggleBtn.type = "button";
         toggleBtn.className = "toggle-nested";
         toggleBtn.textContent = "\u25bc";
-        toggleBtn.style.display = "none";
+        toggleBtn.style.visibility = "hidden";
         toggleBtn.setAttribute("aria-expanded", "true");
 
-        var upBtn = document.createElement("button");
-        upBtn.type = "button";
-        upBtn.className = "move-field";
-        upBtn.textContent = "\u2191";
-        upBtn.title = window.t("Move up");
-        upBtn.addEventListener("click", function () {
-          var prev = row.previousElementSibling;
-          if (prev && prev.classList.contains("field-row")) {
-            row.parentElement.insertBefore(row, prev);
-            maybeRefreshPreview();
-          }
-        });
-
-        var downBtn = document.createElement("button");
-        downBtn.type = "button";
-        downBtn.className = "move-field";
-        downBtn.textContent = "\u2193";
-        downBtn.title = window.t("Move down");
-        downBtn.addEventListener("click", function () {
-          var next = row.nextElementSibling;
-          if (next && next.classList.contains("field-row")) {
-            row.parentElement.insertBefore(next, row);
-            maybeRefreshPreview();
-          }
+        var dupBtn = document.createElement("button");
+        dupBtn.type = "button";
+        dupBtn.className = "duplicate-field";
+        dupBtn.textContent = "\u29c9";
+        dupBtn.title = window.t("Duplicate field");
+        dupBtn.setAttribute("aria-label", window.t("Duplicate field"));
+        dupBtn.addEventListener("click", function () {
+          duplicateField(row);
         });
 
         var removeBtn = document.createElement("button");
@@ -777,14 +837,13 @@
         removeBtn.textContent = "\u00d7";
 
         row.appendChild(handle);
+        row.appendChild(toggleBtn);
         row.appendChild(nameInput);
         row.appendChild(typeSelect);
         row.appendChild(optInput);
         row.appendChild(defaultInput);
         row.appendChild(descInput);
-        row.appendChild(toggleBtn);
-        row.appendChild(upBtn);
-        row.appendChild(downBtn);
+        row.appendChild(dupBtn);
         row.appendChild(removeBtn);
 
         var nestedContainer = document.createElement("div");
@@ -798,11 +857,13 @@
         nestedAddBtn.addEventListener("click", function () {
           addField("", "str", "", false, "", level + 1, nestedContainer);
           nestedContainer.style.display = "block";
+          toggleBtn.style.visibility = "visible";
           toggleBtn.textContent = "\u25bc";
           toggleBtn.setAttribute("aria-expanded", "true");
         });
         nestedContainer.appendChild(nestedAddBtn);
         row.appendChild(nestedContainer);
+        updateNestedAddLabel(row);
 
         function syncDefaultVisibility() {
           defaultInput.style.display = NESTED[typeSelect.value] ? "none" : "";
@@ -814,14 +875,14 @@
           if (isNested) {
             defaultInput.value = "";
             nestedContainer.style.display = "block";
-            toggleBtn.style.display = "";
+            toggleBtn.style.visibility = "visible";
             var rows = nestedContainer.querySelectorAll(":scope > .field-row");
             if (rows.length === 0) {
               addField("", "str", "", false, "", level + 1, nestedContainer);
             }
           } else {
             nestedContainer.style.display = "none";
-            toggleBtn.style.display = "none";
+            toggleBtn.style.visibility = "hidden";
           }
           syncDefaultVisibility();
           maybeRefreshPreview();
@@ -865,13 +926,15 @@
 
       function addFieldFromData(f, level, container) {
         var row = addField(f.name, f.type, f.description, f.optional, f["default"], level, container);
-        if (row && NESTED[f.type] && f.children && f.children.length) {
+        if (row && NESTED[f.type]) {
           var nc = row.querySelector(".nested-fields");
           if (nc) {
             nc.style.display = "block";
             var toggle = row.querySelector(".toggle-nested");
-            if (toggle) toggle.style.display = "";
-            f.children.forEach(function (c) { addFieldFromData(c, level + 1, nc); });
+            if (toggle) toggle.style.visibility = "visible";
+            (f.children || []).forEach(function (c) {
+              addFieldFromData(c, level + 1, nc);
+            });
             toggleEmptyState(nc);
           }
         }
@@ -911,27 +974,10 @@
 
       function collectFields(container) {
         var fields = [];
-        var rows = container.querySelectorAll(":scope > .field-row");
-        rows.forEach(function (row) {
-          var name = row.querySelector(".field-name").value.trim();
-          if (!name) return;
-          var type = row.querySelector(".field-type").value;
-          var desc = row.querySelector(".field-desc").value.trim();
-          var optEl = row.querySelector(".field-optional");
-          var defEl = row.querySelector(".field-default");
-          var f = {
-            name: name,
-            type: type,
-            description: desc,
-            optional: optEl ? optEl.checked : false,
-            "default": (defEl && defEl.style.display !== "none") ? defEl.value.trim() : "",
-            children: []
-          };
-          if (NESTED[type]) {
-            var nc = row.querySelector(".nested-fields");
-            if (nc) f.children = collectFields(nc);
-          }
-          fields.push(f);
+        if (!container) return fields;
+        container.querySelectorAll(":scope > .field-row").forEach(function (row) {
+          var field = rowToField(row);
+          if (field) fields.push(field);
         });
         return fields;
       }
@@ -962,7 +1008,7 @@
         var nc = row.querySelector(".nested-fields");
         var toggle = row.querySelector(".toggle-nested");
         if (nc) nc.style.display = expanded ? "block" : "none";
-        if (toggle && toggle.style.display !== "none") {
+        if (toggle && toggle.style.visibility !== "hidden") {
           toggle.textContent = expanded ? "\u25bc" : "\u25b6";
           toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
         }
