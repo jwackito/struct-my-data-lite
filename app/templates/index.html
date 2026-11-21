@@ -266,6 +266,7 @@
       .field-row .field-desc { flex: 1 1 100%; }
       .field-row-nested { margin-left: 0; }
       .nested-fields { margin-left: 0.5rem; }
+      .builder-scroll { max-height: none; }
     }
 
     .builder-actions {
@@ -290,11 +291,6 @@
       margin-top: 0.25rem;
     }
 
-    .schema-templates {
-      margin-top: 1rem;
-      border-top: 1px solid #e5e7eb;
-      padding-top: 0.75rem;
-    }
     .templates-row {
       display: flex;
       gap: 0.4rem;
@@ -309,12 +305,9 @@
       border-radius: 4px;
       font-size: 0.8rem;
     }
-    .templates-row button, .templates-import-row button {
+    .templates-row button {
       font-size: 0.8rem;
       padding: 0.4rem 0.7rem;
-    }
-    .templates-import-row {
-      margin-top: 0.4rem;
     }
     .btn-danger {
       background: #dc2626;
@@ -324,6 +317,57 @@
       font-size: 0.85rem;
       color: #6b7280;
       margin: 0 0 0.75rem;
+    }
+    .builder-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #fff;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid #e5e7eb;
+      margin-bottom: 0.5rem;
+    }
+    .saved-schemas-label {
+      display: block;
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-bottom: 0.25rem;
+    }
+    .builder-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+    .builder-tools input[type="search"] {
+      flex: 1 1 160px;
+      padding: 0.4rem 0.5rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+    .builder-tools .field-count {
+      font-size: 0.75rem;
+      color: #6b7280;
+      white-space: nowrap;
+    }
+    .builder-tools button {
+      font-size: 0.75rem;
+      padding: 0.3rem 0.55rem;
+    }
+    .builder-scroll {
+      max-height: calc(100vh - 340px);
+      min-height: 180px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+    .builder-scroll .field-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #fff;
+      padding-top: 0.25rem;
     }
     .field-header {
       display: flex;
@@ -396,13 +440,16 @@
     .advanced-actions button { font-size: 0.8rem; padding: 0.4rem 0.7rem; }
 
     [data-theme="dark"] .builder-help, [data-theme="dark"] .field-header, [data-theme="dark"] .advanced-status { color: #9ca3af; }
+    [data-theme="dark"] .builder-sticky { background: #1a1a1a; border-bottom-color: #404040; }
+    [data-theme="dark"] .builder-scroll .field-header { background: #1a1a1a; }
+    [data-theme="dark"] .builder-tools .field-count { color: #9ca3af; }
     [data-theme="dark"] .advanced-status.manual { color: #fbbf24; }
     [data-theme="dark"] .field-row .field-default, [data-theme="dark"] #advanced-panel textarea { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
     [data-theme="dark"] .advanced-toggle { color: #9ca3af; }
     [data-theme="dark"] .advanced-toggle:hover { color: #e5e5e5; }
 
     [data-theme="dark"] a { color: #60a5fa; }
-    [data-theme="dark"] input[type="file"], [data-theme="dark"] textarea, [data-theme="dark"] select#model-select, [data-theme="dark"] .field-row input, [data-theme="dark"] .templates-row input { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
+    [data-theme="dark"] input[type="file"], [data-theme="dark"] textarea, [data-theme="dark"] select#model-select, [data-theme="dark"] .field-row input, [data-theme="dark"] .templates-row input, [data-theme="dark"] .builder-tools input { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
     [data-theme="dark"] .tab-bar { border-bottom-color: #404040; }
     [data-theme="dark"] .tab { background: #2d2d2d; border-color: #404040; color: #9ca3af; }
     [data-theme="dark"] .tab.active { background: #1a1a1a; color: #e5e5e5; }
@@ -412,7 +459,7 @@
     [data-theme="dark"] .btn:hover, [data-theme="dark"] #add-field:hover { background: #3b82f6; }
     [data-theme="dark"] .field-row .remove-field:hover { color: #fca5a5; }
     [data-theme="dark"] .validation-error { color: #fca5a5; background: #3b1a1a; border-color: #7f1d1d; }
-    [data-theme="dark"] .schema-templates .templates-row button { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
+    [data-theme="dark"] .templates-row button { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
   </style>
 {% endblock %}
 {% block content %}
@@ -437,42 +484,48 @@
       <div class="tab-panel active" id="tab-builder">
         <div class="builder">
           <p class="builder-help" data-i18n="Describe the data you want to extract. Add one row per field.">Describe the data you want to extract. Add one row per field.</p>
-          <div class="model-name-row">
-            <label for="model-name" data-i18n="Model Name">Model Name</label>
-            <input type="text" id="model-name" value="ExtractedData">
+          <div class="builder-sticky" id="builder-sticky">
+            <div class="model-name-row">
+              <label for="model-name" data-i18n="Schema Name">Schema Name</label>
+              <input type="text" id="model-name" value="ExtractedData">
+            </div>
+            <label class="saved-schemas-label" for="template-select" data-i18n="Saved Schemas">Saved Schemas</label>
+            <div class="templates-row">
+              <select id="template-select">
+                <option value="" data-i18n="Select a saved schema...">Select a saved schema...</option>
+              </select>
+              <button type="button" id="template-load" data-i18n="Load">Load</button>
+              <button type="button" id="template-save" class="btn-secondary" data-i18n="Save">Save</button>
+              <button type="button" id="template-copy" class="btn-secondary" data-i18n="Copy">Copy</button>
+              <button type="button" id="template-delete" class="btn-danger">&times;</button>
+              <button type="button" id="template-export" class="btn-secondary" data-i18n="Export">Export</button>
+              <button type="button" id="template-import" class="btn-secondary" data-i18n="Import .py file...">Import .py file...</button>
+              <input type="file" id="template-import-input" accept=".py,.json,.txt" style="display:none">
+            </div>
+            <div class="builder-tools" id="builder-tools">
+              <input type="search" id="field-filter" placeholder="Filter fields..." data-i18n-ph="Filter fields...">
+              <span class="field-count"><span data-i18n="Total fields">Total fields</span>: <span id="field-count">0</span></span>
+              <button type="button" id="collapse-all" class="btn-secondary" data-i18n="Collapse all">Collapse all</button>
+              <button type="button" id="expand-all" class="btn-secondary" data-i18n="Expand all">Expand all</button>
+            </div>
           </div>
-          <div class="field-separator"></div>
-          <div class="field-header">
-            <span class="fh-spacer"></span>
-            <span class="fh-name" data-i18n="Field name">Field name</span>
-            <span class="fh-type" data-i18n="Type">Type</span>
-            <span class="fh-opt" data-i18n="Opt" data-i18n-title="Optional field">Opt</span>
-            <span class="fh-default" data-i18n="Default">Default</span>
-            <span class="fh-desc" data-i18n="Description">Description</span>
-            <span class="fh-spacer"></span>
+          <div class="builder-scroll" id="builder-scroll">
+            <div class="field-header">
+              <span class="fh-spacer"></span>
+              <span class="fh-name" data-i18n="Field name">Field name</span>
+              <span class="fh-type" data-i18n="Type">Type</span>
+              <span class="fh-opt" data-i18n="Opt" data-i18n-title="Optional field">Opt</span>
+              <span class="fh-default" data-i18n="Default">Default</span>
+              <span class="fh-desc" data-i18n="Description">Description</span>
+              <span class="fh-spacer"></span>
+            </div>
+            <div class="field-list" id="field-list"></div>
+            <div class="builder-actions">
+              <button type="button" id="add-field" data-i18n="+ Add Field">+ Add Field</button>
+            </div>
+            <div id="builder-error" class="validation-error" style="display:none"></div>
           </div>
-          <div class="field-list" id="field-list"></div>
-          <div class="builder-actions">
-            <button type="button" id="add-field" data-i18n="+ Add Field">+ Add Field</button>
-          </div>
-          <div id="builder-error" class="validation-error" style="display:none"></div>
         </div>
-      </div>
-      <div class="schema-templates">
-        <label data-i18n="Saved Schemas">Saved Schemas</label>
-        <div class="templates-row">
-          <select id="template-select">
-            <option value="" data-i18n="Select a saved schema...">Select a saved schema...</option>
-          </select>
-          <button type="button" id="template-load" data-i18n="Load">Load</button>
-          <button type="button" id="template-save" class="btn-secondary" data-i18n="Save">Save</button>
-          <button type="button" id="template-copy" class="btn-secondary" data-i18n="Copy">Copy</button>
-          <button type="button" id="template-delete" class="btn-danger">&times;</button>
-          <button type="button" id="template-export" class="btn-secondary" data-i18n="Export">Export</button>
-        </div>
-      <div class="templates-import-row">
-        <button type="button" id="template-import" class="btn-secondary" data-i18n="Import .py file...">Import .py file...</button>
-        <input type="file" id="template-import-input" accept=".py,.json,.txt" style="display:none">
       </div>
       <div class="advanced-section">
         <button type="button" id="advanced-toggle" class="advanced-toggle">
@@ -487,7 +540,6 @@
           </div>
         </div>
       </div>
-    </div>
     </div>
     <button type="submit">
       <span class="button-label" data-i18n="Extract">Extract</span>
@@ -527,6 +579,8 @@
       var textarea = document.querySelector("textarea[name='pydantic_schema']");
       var builderError = document.getElementById("builder-error");
       var advancedPanel = document.getElementById("advanced-panel");
+      var filterInput = document.getElementById("field-filter");
+      var fieldCount = document.getElementById("field-count");
 
       var FIELD_NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
@@ -689,6 +743,7 @@
         toggleBtn.className = "toggle-nested";
         toggleBtn.textContent = "\u25bc";
         toggleBtn.style.display = "none";
+        toggleBtn.setAttribute("aria-expanded", "true");
 
         var upBtn = document.createElement("button");
         upBtn.type = "button";
@@ -744,6 +799,7 @@
           addField("", "str", "", false, "", level + 1, nestedContainer);
           nestedContainer.style.display = "block";
           toggleBtn.textContent = "\u25bc";
+          toggleBtn.setAttribute("aria-expanded", "true");
         });
         nestedContainer.appendChild(nestedAddBtn);
         row.appendChild(nestedContainer);
@@ -775,12 +831,14 @@
           var hidden = nestedContainer.style.display === "none";
           nestedContainer.style.display = hidden ? "block" : "none";
           this.textContent = hidden ? "\u25bc" : "\u25b6";
+          this.setAttribute("aria-expanded", hidden ? "true" : "false");
         });
 
         removeBtn.addEventListener("click", function () {
           var parent = row.parentElement;
           row.remove();
           toggleEmptyState(parent);
+          updateFieldCount();
           maybeRefreshPreview();
         });
 
@@ -801,6 +859,7 @@
           container.appendChild(row);
         }
         toggleEmptyState(container);
+        updateFieldCount();
         return row;
       }
 
@@ -824,6 +883,8 @@
         fieldList.querySelectorAll(".field-row").forEach(function (r) { r.remove(); });
         toggleEmptyState(fieldList);
         (fields || []).forEach(function (f) { addFieldFromData(f, 0, fieldList); });
+        updateFieldCount();
+        applyFieldFilter();
         maybeRefreshPreview();
       }
 
@@ -873,6 +934,69 @@
           fields.push(f);
         });
         return fields;
+      }
+
+      function rowSearchText(row) {
+        var name = row.querySelector(".field-name");
+        var desc = row.querySelector(".field-desc");
+        var type = row.querySelector(".field-type");
+        return [
+          name ? name.value : "",
+          desc ? desc.value : "",
+          type ? type.value : ""
+        ].join(" ").toLowerCase();
+      }
+
+      function hasMatchingDescendant(row, query) {
+        var nc = row.querySelector(".nested-fields");
+        if (!nc) return false;
+        var children = nc.querySelectorAll(":scope > .field-row");
+        for (var i = 0; i < children.length; i++) {
+          if (rowSearchText(children[i]).indexOf(query) !== -1) return true;
+          if (hasMatchingDescendant(children[i], query)) return true;
+        }
+        return false;
+      }
+
+      function setRowExpanded(row, expanded) {
+        var nc = row.querySelector(".nested-fields");
+        var toggle = row.querySelector(".toggle-nested");
+        if (nc) nc.style.display = expanded ? "block" : "none";
+        if (toggle && toggle.style.display !== "none") {
+          toggle.textContent = expanded ? "\u25bc" : "\u25b6";
+          toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+        }
+      }
+
+      function applyFieldFilter() {
+        if (!filterInput) return;
+        var query = filterInput.value.trim().toLowerCase();
+        var rows = fieldList.querySelectorAll(".field-row");
+        rows.forEach(function (row) {
+          if (!query) {
+            row.style.display = "";
+            return;
+          }
+          var selfMatch = rowSearchText(row).indexOf(query) !== -1;
+          var childMatch = hasMatchingDescendant(row, query);
+          row.style.display = (selfMatch || childMatch) ? "" : "none";
+          if (childMatch) setRowExpanded(row, true);
+        });
+      }
+
+      function updateFieldCount() {
+        if (!fieldCount) return;
+        fieldCount.textContent = String(
+          fieldList.querySelectorAll(".field-row").length
+        );
+      }
+
+      function setAllNested(expanded) {
+        fieldList.querySelectorAll(".field-row").forEach(function (row) {
+          var typeSelect = row.querySelector(".field-type");
+          if (!typeSelect || !NESTED[typeSelect.value]) return;
+          setRowExpanded(row, expanded);
+        });
       }
 
       function escapeCode(s) {
@@ -1031,9 +1155,26 @@
         maybeRefreshPreview();
       });
 
-      fieldList.addEventListener("input", maybeRefreshPreview);
-      fieldList.addEventListener("change", maybeRefreshPreview);
+      fieldList.addEventListener("input", function () {
+        maybeRefreshPreview();
+        if (filterInput && filterInput.value.trim()) applyFieldFilter();
+      });
+      fieldList.addEventListener("change", function () {
+        maybeRefreshPreview();
+        if (filterInput && filterInput.value.trim()) applyFieldFilter();
+      });
       modelNameInput.addEventListener("input", maybeRefreshPreview);
+
+      if (filterInput) filterInput.addEventListener("input", applyFieldFilter);
+      var collapseAllBtn = document.getElementById("collapse-all");
+      var expandAllBtn = document.getElementById("expand-all");
+      if (collapseAllBtn) {
+        collapseAllBtn.addEventListener("click", function () { setAllNested(false); });
+      }
+      if (expandAllBtn) {
+        expandAllBtn.addEventListener("click", function () { setAllNested(true); });
+      }
+      updateFieldCount();
 
       document.getElementById("advanced-toggle").addEventListener("click", function () {
         var caret = document.getElementById("advanced-caret");
