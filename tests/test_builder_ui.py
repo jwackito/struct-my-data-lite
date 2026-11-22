@@ -326,6 +326,19 @@ def test_builder_default_input_has_disabled_style():
     assert ".field-default:disabled" in html
 
 
+def test_builder_row_inputs_use_border_box():
+    html = _html()
+    start = html.index(".field-row input, .field-row select {")
+    end = html.index("}", start)
+    assert "box-sizing: border-box;" in html[start:end]
+
+
+def test_builder_header_labels_align_with_input_text():
+    html = _html()
+    assert "padding-left: calc(0.5rem + 1px);" in html
+    assert ".field-header .fh-name," in html
+
+
 def test_builder_enter_on_description_updates_field_count():
     script = _builder_script()
     start = script.index('descInput.addEventListener("keydown"')
@@ -333,3 +346,161 @@ def test_builder_enter_on_description_updates_field_count():
     block = script[start:end]
     assert "updateFieldCount();" in block
     assert "maybeRefreshPreview();" in block
+
+
+# --- Block H: internationalisation -----------------------------------------
+
+
+def _builder_translation_keys() -> set[str]:
+    import re
+
+    script = _builder_script()
+    return {
+        m.group(2)
+        for m in re.finditer(r"window\.t\(([\"'])(.+?)\1", script)
+    }
+
+
+def test_builder_i18n_keys_exist_in_both_languages():
+    import json
+
+    i18n_dir = REPO_ROOT / "app" / "i18n"
+    en = json.loads((i18n_dir / "en.json").read_text(encoding="utf-8"))
+    es = json.loads((i18n_dir / "es.json").read_text(encoding="utf-8"))
+    missing = sorted(
+        key
+        for key in _builder_translation_keys()
+        if key not in en or key not in es
+    )
+    assert not missing, f"missing translations: {missing}"
+
+
+def test_builder_refreshes_dynamic_labels_on_language_change():
+    script = _builder_script()
+    assert "function refreshBuilderI18n(" in script
+    assert 'document.addEventListener("i18n:changed", refreshBuilderI18n);' in script
+    for token in [
+        'opt.title = window.t("Optional field")',
+        'def.placeholder = window.t("default")',
+        'desc.placeholder = window.t("Description")',
+        'dup.title = window.t("Duplicate field")',
+        'rm.title = window.t("Remove field")',
+        "updateNestedAddLabel(row)",
+        "updateAdvancedStatus();",
+    ]:
+        assert token in script, f"missing refresh token: {token}"
+
+
+def test_builder_remove_button_has_accessible_label():
+    script = _builder_script()
+    assert 'removeBtn.title = window.t("Remove field")' in script
+    assert 'removeBtn.setAttribute("aria-label", window.t("Remove field"))' in script
+
+
+def test_i18n_js_dispatches_language_change_event():
+    src = (REPO_ROOT / "app" / "static" / "i18n.js").read_text(encoding="utf-8")
+    assert 'new CustomEvent("i18n:changed"' in src
+    assert "document.dispatchEvent(" in src
+
+
+def test_i18n_js_binds_htmx_listener_after_dom_ready():
+    src = (REPO_ROOT / "app" / "static" / "i18n.js").read_text(encoding="utf-8")
+    dom_ready = src.index('document.addEventListener("DOMContentLoaded"')
+    htmx = src.index('document.body.addEventListener("htmx:afterSwap"')
+    assert htmx > dom_ready, (
+        "htmx:afterSwap listener must be registered after the body exists"
+    )
+    assert '\n  document.body.addEventListener("htmx:afterSwap"' not in src, (
+        "htmx:afterSwap listener must not run at IIFE top level"
+    )
+
+
+def test_builder_loading_models_placeholder_is_translatable():
+    assert '<option value="" data-i18n="Loading models...">' in _html()
+
+
+def test_builder_refreshes_select_placeholders_on_language_change():
+    script = _builder_script()
+    start = script.index("function refreshBuilderI18n(")
+    end = script.index('document.addEventListener("i18n:changed"', start)
+    block = script[start:end]
+    assert 'refreshSelectPlaceholder("model-select", "Select a model...")' in block
+    assert (
+        'refreshSelectPlaceholder("template-select", "Select a saved schema...")'
+        in block
+    )
+    helper = script[script.index("function refreshSelectPlaceholder("):start]
+    assert "placeholder.textContent = window.t(key)" in helper
+
+
+def test_builder_refreshes_history_panel_on_language_change():
+    script = _builder_script()
+    assert 'htmx.ajax("GET", tab.getAttribute("hx-get"), { target: panel })' in script
+
+
+def test_builder_delete_schema_button_has_accessible_label():
+    html = _html()
+    match = re.search(r"<button[^>]*id=\"template-delete\"[^>]*>", html)
+    assert match, "template-delete button not found"
+    tag = match.group(0)
+    assert 'data-i18n-title="Delete saved schema"' in tag
+    assert 'data-i18n-aria-label="Delete saved schema"' in tag
+
+
+def test_i18n_js_translates_aria_labels():
+    src = (REPO_ROOT / "app" / "static" / "i18n.js").read_text(encoding="utf-8")
+    assert "data-i18n-aria-label" in src
+    assert 'el.setAttribute("aria-label", t(aria))' in src
+
+
+# --- Block E: intelligent filtering ---------------------------------------
+
+
+def _filter_block() -> str:
+    script = _builder_script()
+    start = script.index("function applyFieldFilter(")
+    end = script.index("function updateFieldCount(", start)
+    return script[start:end]
+
+
+def test_builder_filter_highlights_matching_inputs():
+    block = _filter_block()
+    assert "function markFilterHit(" in block
+    assert 'classList.toggle("filter-hit", hit)' in block
+    for target in ["name", "desc", "type"]:
+        assert f"markFilterHit({target}, query)" in block
+
+
+def test_builder_filter_clears_highlights_when_query_is_empty():
+    block = _filter_block()
+    assert "if (!query) {" in block
+    start = block.index("if (!query) {")
+    assert 'row.style.display = "";' in block[start:]
+
+
+def test_builder_filter_expands_matching_ancestors():
+    block = _filter_block()
+    assert "if (childMatch) setRowExpanded(row, true);" in block
+
+
+def test_builder_expand_all_skips_rows_hidden_by_filter():
+    script = _builder_script()
+    start = script.index("function setAllNested(")
+    end = script.index("function refreshSelectPlaceholder(", start)
+    block = script[start:end]
+    assert 'var query = filterInput ? filterInput.value.trim().toLowerCase() : "";' in block
+    assert 'if (row.style.display === "none") return;' in block
+
+
+def test_builder_collapse_all_keeps_match_ancestors_open():
+    script = _builder_script()
+    start = script.index("function setAllNested(")
+    end = script.index("function refreshSelectPlaceholder(", start)
+    block = script[start:end]
+    assert "if (!expanded && hasMatchingDescendant(row, query)) return;" in block
+
+
+def test_builder_filter_highlight_styles_exist():
+    html = _html()
+    assert ".field-row .filter-hit {" in html
+    assert '[data-theme="dark"] .field-row .filter-hit {' in html

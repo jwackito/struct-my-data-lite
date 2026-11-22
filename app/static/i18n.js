@@ -42,14 +42,17 @@
     if (ph) el.placeholder = t(ph);
     var title = el.getAttribute("data-i18n-title");
     if (title) el.title = t(title);
+    var aria = el.getAttribute("data-i18n-aria-label");
+    if (aria) el.setAttribute("aria-label", t(aria));
   }
 
   function translateTree(root) {
-    root.querySelectorAll("[data-i18n],[data-i18n-ph],[data-i18n-title]").forEach(translateElement);
+    root.querySelectorAll("[data-i18n],[data-i18n-ph],[data-i18n-title],[data-i18n-aria-label]").forEach(translateElement);
     var self = root.getAttribute ? root.getAttribute("data-i18n") : null;
     var selfPh = root.getAttribute ? root.getAttribute("data-i18n-ph") : null;
     var selfTitle = root.getAttribute ? root.getAttribute("data-i18n-title") : null;
-    if (self || selfPh || selfTitle) translateElement(root);
+    var selfAria = root.getAttribute ? root.getAttribute("data-i18n-aria-label") : null;
+    if (self || selfPh || selfTitle || selfAria) translateElement(root);
   }
 
   function renderSwitcher() {
@@ -92,6 +95,9 @@
     document.documentElement.lang = currentLang;
     translateTree(document);
     renderSwitcher();
+    document.dispatchEvent(
+      new CustomEvent("i18n:changed", { detail: { lang: currentLang } })
+    );
   }
 
   function fetchDict(lang) {
@@ -137,6 +143,9 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     buildFooter();
+    document.body.addEventListener("htmx:afterSwap", function (e) {
+      if (e.detail && e.detail.target) translateTree(e.detail.target);
+    });
     var initial = getCookieLang() || normalize(navigator.language) || DEFAULT_LANG;
     fetchDict(DEFAULT_LANG).then(function (en) {
       enDict = en;
@@ -152,9 +161,5 @@
         });
       }
     });
-  });
-
-  document.body.addEventListener("htmx:afterSwap", function (e) {
-    if (e.detail && e.detail.target) translateTree(e.detail.target);
   });
 })();
