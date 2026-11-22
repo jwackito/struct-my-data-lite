@@ -140,20 +140,30 @@
       gap: 0.5rem;
       margin-bottom: 0.75rem;
     }
-    .field-row {
-      display: flex;
+    .field-row,
+    .field-header {
+      display: grid;
+      grid-template-columns:
+        18px
+        18px
+        minmax(120px, 1.1fr)
+        132px
+        32px
+        110px
+        minmax(140px, 1.6fr)
+        58px;
       gap: 0.4rem;
       align-items: center;
-      flex-wrap: wrap;
     }
     .field-row input, .field-row select {
+      width: 100%;
+      min-width: 0;
       padding: 0.4rem 0.5rem;
       border: 1px solid #ccc;
       border-radius: 4px;
       font-size: 0.8rem;
     }
     .field-row .drag-handle {
-      flex: 0 0 16px;
       padding: 0.2rem 0;
       cursor: grab;
       color: #9ca3af;
@@ -166,19 +176,11 @@
     }
     .field-row .drag-handle:active { cursor: grabbing; }
     .field-row .field-name {
-      flex: 1 1 150px;
-      max-width: 240px;
       font-family: "SF Mono", "Fira Code", "Fira Mono", monospace;
     }
     .field-row .field-name-invalid {
       border-color: #ef4444;
       background: #fef2f2;
-    }
-    .field-row .field-type {
-      flex: 0 0 140px;
-    }
-    .field-row .field-desc {
-      flex: 1 1 180px;
     }
     .field-row .remove-field {
       padding: 0.2rem 0.5rem;
@@ -205,7 +207,8 @@
       background: transparent;
     }
     .field-row .toggle-nested {
-      padding: 0.15rem 0.35rem;
+      padding: 0;
+      justify-self: center;
       background: transparent;
       color: #6b7280;
       font-size: 0.65rem;
@@ -214,6 +217,8 @@
       border-radius: 3px;
       align-self: center;
       line-height: 1;
+      width: 18px;
+      height: 18px;
     }
     .field-row .toggle-nested:hover {
       background: #f3f4f6;
@@ -223,17 +228,25 @@
       opacity: 0.4;
     }
 
+    .field-row-nested {
+      grid-template-columns:
+        14px
+        14px
+        minmax(110px, 1fr)
+        110px
+        28px
+        92px
+        minmax(110px, 1.4fr)
+        54px;
+    }
     .field-row-nested input, .field-row-nested select {
       font-size: 0.75rem;
     }
-    .field-row-nested .field-name { flex: 0 0 130px; }
-    .field-row-nested .field-type { flex: 0 0 120px; }
-    .field-row-nested .field-desc { flex: 1 1 140px; }
 
     .nested-fields {
-      flex: 0 0 100%;
       display: flex;
       flex-direction: column;
+      grid-column: 1 / -1;
       gap: 0.4rem;
       margin: 0.4rem 0 0.2rem;
       margin-left: 1.5rem;
@@ -257,8 +270,21 @@
       color: #1a1a1a;
     }
 
-    @media (max-width: 640px) {
-      .field-row .field-desc { flex: 1 1 100%; }
+    @media (max-width: 760px) {
+      .field-row,
+      .field-header {
+        grid-template-columns:
+          16px
+          16px
+          minmax(80px, 1fr)
+          96px
+          28px
+          74px
+          minmax(90px, 1fr)
+          46px;
+        gap: 0.25rem;
+      }
+      .field-header { font-size: 0.65rem; }
       .nested-fields { margin-left: 1rem; }
       .builder-scroll { max-height: none; }
     }
@@ -364,37 +390,43 @@
       padding-top: 0.25rem;
     }
     .field-header {
-      display: flex;
-      gap: 0.4rem;
-      align-items: center;
       padding: 0 0 0.25rem;
       font-size: 0.72rem;
       color: #6b7280;
       font-weight: 600;
     }
-    .field-header .fh-spacer { flex: 0 0 16px; }
-    .field-header .fh-name { flex: 0 0 130px; }
-    .field-header .fh-type { flex: 0 0 105px; }
-    .field-header .fh-opt { flex: 0 0 18px; text-align: center; }
-    .field-header .fh-default { flex: 0 0 80px; }
-    .field-header .fh-desc { flex: 1 1 120px; }
+    .field-header .fh-opt { text-align: center; }
+    .field-header .fh-name,
+    .field-header .fh-type,
+    .field-header .fh-default,
+    .field-header .fh-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .field-row .field-name { flex: 0 0 130px; }
-    .field-row .field-type { flex: 0 0 105px; }
-    .field-row .field-optional { flex: 0 0 18px; width: 16px; height: 16px; cursor: pointer; align-self: center; }
+    .field-row .field-optional {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      justify-self: center;
+      cursor: pointer;
+      align-self: center;
+    }
     .field-row .field-default {
-      flex: 0 0 80px;
       padding: 0.4rem 0.5rem;
       border: 1px solid #ccc;
       border-radius: 4px;
       font-size: 0.8rem;
     }
-    .field-row .field-desc { flex: 1 1 120px; }
-
-    .field-row-nested .field-name { flex: 0 0 110px; }
-    .field-row-nested .field-type { flex: 0 0 95px; }
-    .field-row-nested .field-default { flex: 0 0 70px; }
-    .field-row-nested .field-desc { flex: 1 1 100px; }
+    .field-row .field-default:disabled {
+      background: #f3f4f6;
+      color: #9ca3af;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+    .field-actions {
+      display: flex;
+      gap: 0.15rem;
+      justify-content: flex-end;
+      align-items: center;
+    }
 
     .advanced-section {
       margin-top: 0.75rem;
@@ -454,6 +486,7 @@
     [data-theme="dark"] .field-row .remove-field:hover { color: #fca5a5; }
     [data-theme="dark"] .field-row .duplicate-field { color: #9ca3af; }
     [data-theme="dark"] .field-row .duplicate-field:hover { color: #e5e5e5; }
+    [data-theme="dark"] .field-row .field-default:disabled { background: #262626; color: #6b7280; border-color: #444; }
     [data-theme="dark"] .nested-fields { border-left-color: #4b5563; background: #232323; }
     [data-theme="dark"] .nested-add-field { border-color: #4b5563; color: #9ca3af; }
     [data-theme="dark"] .nested-add-field:hover { background: #2d2d2d; color: #e5e5e5; }
@@ -511,12 +544,13 @@
           <div class="builder-scroll" id="builder-scroll">
             <div class="field-header">
               <span class="fh-spacer"></span>
+              <span class="fh-spacer"></span>
               <span class="fh-name" data-i18n="Field name">Field name</span>
               <span class="fh-type" data-i18n="Type">Type</span>
               <span class="fh-opt" data-i18n="Opt" data-i18n-title="Optional field">Opt</span>
               <span class="fh-default" data-i18n="Default">Default</span>
               <span class="fh-desc" data-i18n="Description">Description</span>
-              <span class="fh-spacer"></span>
+              <span class="fh-actions"></span>
             </div>
             <div class="field-list" id="field-list"></div>
             <div class="builder-actions">
@@ -707,7 +741,7 @@
           type: type,
           description: descEl ? descEl.value.trim() : "",
           optional: optEl ? optEl.checked : false,
-          "default": (defEl && defEl.style.display !== "none")
+          "default": (defEl && !defEl.disabled && defEl.style.display !== "none")
             ? defEl.value.trim()
             : "",
           children: []
@@ -810,6 +844,8 @@
               container.insertBefore(newRow, row.nextSibling);
             }
             toggleEmptyState(container);
+            updateFieldCount();
+            maybeRefreshPreview();
             newRow.querySelector(".field-name").focus();
           }
         });
@@ -836,6 +872,11 @@
         removeBtn.className = "remove-field";
         removeBtn.textContent = "\u00d7";
 
+        var actions = document.createElement("div");
+        actions.className = "field-actions";
+        actions.appendChild(dupBtn);
+        actions.appendChild(removeBtn);
+
         row.appendChild(handle);
         row.appendChild(toggleBtn);
         row.appendChild(nameInput);
@@ -843,8 +884,7 @@
         row.appendChild(optInput);
         row.appendChild(defaultInput);
         row.appendChild(descInput);
-        row.appendChild(dupBtn);
-        row.appendChild(removeBtn);
+        row.appendChild(actions);
 
         var nestedContainer = document.createElement("div");
         nestedContainer.className = "nested-fields";
@@ -866,8 +906,12 @@
         updateNestedAddLabel(row);
 
         function syncDefaultVisibility() {
+          var isNested = !!NESTED[typeSelect.value];
           defaultInput.style.display = NESTED[typeSelect.value] ? "none" : "";
+          defaultInput.disabled = isNested || (!optInput.checked && !defaultInput.value);
         }
+
+        optInput.addEventListener("change", syncDefaultVisibility);
 
         typeSelect.addEventListener("change", function () {
           var val = this.value;

@@ -283,3 +283,53 @@ def test_builder_i18n_has_block_c_keys():
     ]:
         assert key in en, f"missing en key: {key}"
         assert key in es, f"missing es key: {key}"
+
+
+# --- Block D: grid, smart defaults and keyboard flow -----------------------
+
+
+def test_builder_rows_and_header_share_css_grid_columns():
+    html = _html()
+    assert ".field-row," in html
+    assert "display: grid" in html
+    assert html.count("grid-template-columns") >= 2
+    assert "grid-column: 1 / -1" in html
+
+
+def test_builder_header_matches_eight_column_grid():
+    html = _html()
+    header = html[html.index('class="field-header"') : html.index('id="field-list"')]
+    assert header.count('class="fh-spacer"') >= 2
+    assert "fh-actions" in html
+
+
+def test_builder_row_actions_are_grouped_in_one_cell():
+    script = _builder_script()
+    assert 'actions.className = "field-actions"' in script
+    assert "actions.appendChild(dupBtn)" in script
+    assert "actions.appendChild(removeBtn)" in script
+    assert "row.appendChild(actions)" in script
+
+
+def test_builder_default_input_requires_optional_flag():
+    script = _builder_script()
+    assert (
+        "defaultInput.disabled = isNested || (!optInput.checked && !defaultInput.value);"
+        in script
+    )
+    assert 'optInput.addEventListener("change", syncDefaultVisibility);' in script
+    assert "!defEl.disabled" in script
+
+
+def test_builder_default_input_has_disabled_style():
+    html = _html()
+    assert ".field-default:disabled" in html
+
+
+def test_builder_enter_on_description_updates_field_count():
+    script = _builder_script()
+    start = script.index('descInput.addEventListener("keydown"')
+    end = script.index("var toggleBtn", start)
+    block = script[start:end]
+    assert "updateFieldCount();" in block
+    assert "maybeRefreshPreview();" in block
