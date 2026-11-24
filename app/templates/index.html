@@ -2,6 +2,7 @@
 {% block title %}<title data-i18n="Struct My Data">Struct My Data</title>{% endblock %}
 {% block head %}
   <script src="https://unpkg.com/htmx.org@2"></script>
+  <script src="/vendor/sortable.min.js"></script>
   <style>
     body {
       max-width: 720px;
@@ -234,8 +235,14 @@
       background: #f3f4f6;
     }
 
-    .field-row.dragging {
+    .field-row.sortable-ghost {
       opacity: 0.4;
+    }
+    .field-row.sortable-chosen {
+      background: #eff6ff;
+    }
+    [data-theme="dark"] .field-row.sortable-chosen {
+      background: #1e293b;
     }
 
     .field-row-nested {
@@ -632,8 +639,8 @@
 
       var FIELD_NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
-      var dragState = null;
       var manualCode = false;
+      var BUILDER_STATE_KEY = "smd_last_schema";
 
       function findAddButton(container) {
         var children = container.children;
@@ -678,56 +685,53 @@
         }
       }
 
-      function makeFieldDraggable(row) {
-        var handle = row.querySelector(".drag-handle");
-        if (!handle) return;
-
-        handle.addEventListener("pointerdown", function (e) {
-          if (e.pointerType === "mouse" && e.button !== 0) return;
-          var container = row.parentElement;
-          if (!container.classList.contains("field-list") && !container.classList.contains("nested-fields")) return;
-          dragState = { row: row, container: container, started: false };
-          handle.setPointerCapture(e.pointerId);
-          e.preventDefault();
+      function initSortable(container) {
+        if (!window.Sortable || !container) return;
+        Sortable.create(container, {
+          draggable: ".field-row",
+          handle: ".drag-handle",
+          group: { name: "builder-fields", pull: true, put: true },
+          animation: 150,
+          fallbackOnBody: true,
+          swapThreshold: 0.65,
+          emptyInsertThreshold: 8,
+          ghostClass: "sortable-ghost",
+          chosenClass: "sortable-chosen",
+          onMove: function (evt) {
+            return evt.dragged !== evt.to && !evt.dragged.contains(evt.to);
+          },
+          onEnd: function (evt) {
+            refreshRowLevels(evt.item);
+            var addFrom = findAddButton(evt.from);
+            if (addFrom) evt.from.appendChild(addFrom);
+            var addTo = findAddButton(evt.to);
+            if (addTo) evt.to.appendChild(addTo);
+            toggleEmptyState(evt.from);
+            toggleEmptyState(evt.to);
+            updateFieldCount();
+            saveBuilderState();
+            maybeRefreshPreview();
+            if (filterInput && filterInput.value.trim()) applyFieldFilter();
+          },
         });
+      }
 
-        handle.addEventListener("pointermove", function (e) {
-          if (!dragState) return;
-          if (!dragState.started) {
-            dragState.started = true;
-            row.classList.add("dragging");
-            document.body.style.userSelect = "none";
-          }
-          var rows = dragState.container.querySelectorAll(":scope > .field-row");
-          var insertBefore = null;
-          for (var i = 0; i < rows.length; i++) {
-            var r = rows[i];
-            if (r === dragState.row) continue;
-            var rect = r.getBoundingClientRect();
-            if (e.clientY < rect.top + rect.height / 2) {
-              insertBefore = r;
-              break;
-            }
-          }
-          if (insertBefore) {
-            if (insertBefore.previousElementSibling !== dragState.row) {
-              dragState.container.insertBefore(dragState.row, insertBefore);
-            }
-          } else if (dragState.row.nextElementSibling) {
-            dragState.container.appendChild(dragState.row);
-          }
-        });
-
-        function endDrag() {
-          if (!dragState) return;
-          dragState.row.classList.remove("dragging");
-          document.body.style.userSelect = "";
-          dragState = null;
-          maybeRefreshPreview();
+      function refreshRowLevels(row) {
+        var container = row.parentElement;
+        var base = 0;
+        if (container && container.classList.contains("nested-fields")) {
+          var parentRow = container.closest(".field-row");
+          base = parentRow ? (Number(parentRow.dataset.level) || 0) + 1 : 0;
         }
-
-        handle.addEventListener("pointerup", endDrag);
-        handle.addEventListener("pointercancel", endDrag);
+        (function walk(current, level) {
+          current.dataset.level = String(level);
+          current.classList.toggle("field-row-nested", level > 0);
+          var nc = current.querySelector(":scope > .nested-fields");
+          if (!nc) return;
+          nc.querySelectorAll(":scope > .field-row").forEach(function (child) {
+            walk(child, level + 1);
+          });
+        })(row, base);
       }
 
       function updateNestedAddLabel(row) {
@@ -880,6 +884,7 @@
         dupBtn.setAttribute("aria-label", window.t("Duplicate field"));
         dupBtn.addEventListener("click", function () {
           duplicateField(row);
+          scheduleBuilderSave();
         });
 
         var removeBtn = document.createElement("button");
@@ -920,6 +925,7 @@
         });
         nestedContainer.appendChild(nestedAddBtn);
         row.appendChild(nestedContainer);
+        initSortable(nestedContainer);
         updateNestedAddLabel(row);
 
         function syncDefaultVisibility() {
@@ -961,11 +967,11 @@
           row.remove();
           toggleEmptyState(parent);
           updateFieldCount();
+          scheduleBuilderSave();
           maybeRefreshPreview();
         });
 
         syncDefaultVisibility();
-        makeFieldDraggable(row);
 
         return row;
       }
@@ -1302,6 +1308,7 @@
       }
 
       function switchTab(tabId) {
+        saveBuilderState();
         var tabs = document.querySelectorAll(".tab");
         tabs.forEach(function (t) {
           t.classList.toggle("active", t.dataset.tab === tabId);
@@ -1320,18 +1327,24 @@
 
       document.getElementById("add-field").addEventListener("click", function () {
         addField("", "str", "", false, "");
+        scheduleBuilderSave();
         maybeRefreshPreview();
       });
 
       fieldList.addEventListener("input", function () {
+        scheduleBuilderSave();
         maybeRefreshPreview();
         if (filterInput && filterInput.value.trim()) applyFieldFilter();
       });
       fieldList.addEventListener("change", function () {
+        scheduleBuilderSave();
         maybeRefreshPreview();
         if (filterInput && filterInput.value.trim()) applyFieldFilter();
       });
-      modelNameInput.addEventListener("input", maybeRefreshPreview);
+      modelNameInput.addEventListener("input", function () {
+        scheduleBuilderSave();
+        maybeRefreshPreview();
+      });
 
       if (filterInput) filterInput.addEventListener("input", applyFieldFilter);
       var collapseAllBtn = document.getElementById("collapse-all");
@@ -1360,12 +1373,14 @@
       textarea.addEventListener("input", function () {
         manualCode = true;
         updateAdvancedStatus();
+        scheduleBuilderSave();
       });
 
       document.getElementById("code-from-builder").addEventListener("click", function () {
         manualCode = false;
         refreshPreview();
         updateAdvancedStatus();
+        saveBuilderState();
       });
 
       document.getElementById("code-to-builder").addEventListener("click", function () {
@@ -1385,6 +1400,7 @@
           manualCode = false;
           refreshPreview();
           updateAdvancedStatus();
+          saveBuilderState();
           switchTab("builder");
         });
       });
@@ -1576,30 +1592,71 @@
           });
       }
 
+      function currentSchemaCode() {
+        if (manualCode) return textarea.value;
+        return buildSchemaCode(currentModelName(), collectFields(fieldList));
+      }
+
       function saveBuilderState() {
         var sel = document.getElementById('model-select');
         if (sel) sessionStorage.setItem('smd_last_model', sel.value);
-        sessionStorage.setItem('smd_last_builder', JSON.stringify({ model_name: modelNameInput.value, fields: collectFields(fieldList) }));
-      }
-
-      function restoreBuilderState() {
-        var saved = sessionStorage.getItem('smd_last_builder');
-        if (!saved) return false;
         try {
-          var data = JSON.parse(saved);
-          if (!data || !data.fields) return false;
-          populateBuilder(data.model_name, data.fields);
-          return true;
+          sessionStorage.setItem(BUILDER_STATE_KEY, currentSchemaCode());
         } catch (e) {
-          return false;
+          /* ignore quota errors: the builder still works without persistence */
         }
       }
 
-      if (!restoreBuilderState()) {
+      var builderSaveTimer = null;
+      function scheduleBuilderSave() {
+        if (builderSaveTimer) clearTimeout(builderSaveTimer);
+        builderSaveTimer = setTimeout(saveBuilderState, 300);
+      }
+
+      function seedDefaultBuilder() {
         addField("names", "List[str]", "Full names of all people", false, "");
         addField("positions", "List[str]", "Positions in same order", false, "");
         modelNameInput.value = "OfficialsList";
       }
+
+      function restoreManualCode(code) {
+        manualCode = true;
+        textarea.value = code;
+        updateAdvancedStatus();
+      }
+
+      function restoreBuilderState() {
+        var saved = sessionStorage.getItem(BUILDER_STATE_KEY);
+        if (!saved) {
+          seedDefaultBuilder();
+          return;
+        }
+        fetch("/schemas/parse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pydantic_schema: saved }),
+        })
+          .then(function (r) {
+            return r.ok ? r.json() : null;
+          })
+          .then(function (data) {
+            if (!data) {
+              restoreManualCode(saved);
+              return;
+            }
+            populateBuilder(data.model_name, data.fields);
+            textarea.value = saved;
+            manualCode = false;
+            updateAdvancedStatus();
+          })
+          .catch(function () {
+            restoreManualCode(saved);
+          });
+      }
+
+      restoreBuilderState();
+      initSortable(fieldList);
+      window.addEventListener("beforeunload", saveBuilderState);
       updateAdvancedStatus();
       loadTemplateList();
       loadModels();

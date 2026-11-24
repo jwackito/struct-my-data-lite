@@ -286,6 +286,14 @@ async def app_css():
     return FileResponse("app/static/app.css", media_type="text/css")
 
 
+@app.get("/vendor/sortable.min.js")
+async def vendor_sortable():
+    return FileResponse(
+        "app/static/vendor/sortable.min.js",
+        media_type="application/javascript",
+    )
+
+
 @app.get("/i18n/{lang}.json")
 async def i18n_json(lang: str):
     if lang not in SUPPORTED_LANGS:
