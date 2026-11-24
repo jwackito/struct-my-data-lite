@@ -97,7 +97,8 @@ def test_builder_js_contract():
         "populateBuilder",
         "collectFields",
         "buildSchemaCode",
-        "makeFieldDraggable",
+        "initSortable",
+        "refreshRowLevels",
         "toggleEmptyState",
         "validateFieldName",
         "maybeRefreshPreview",
@@ -504,3 +505,155 @@ def test_builder_filter_highlight_styles_exist():
     html = _html()
     assert ".field-row .filter-hit {" in html
     assert '[data-theme="dark"] .field-row .filter-hit {' in html
+
+
+# --- Block F2: schema string persisted in sessionStorage -------------------
+
+
+def _save_block() -> str:
+    script = _builder_script()
+    start = script.index("function saveBuilderState(")
+    end = script.index("function restoreBuilderState(", start)
+    return script[start:end]
+
+
+def test_builder_persists_schema_string_instead_of_field_tree():
+    script = _builder_script()
+    assert "smd_last_builder" not in script
+    assert 'var BUILDER_STATE_KEY = "smd_last_schema";' in script
+    save = _save_block()
+    assert "sessionStorage.setItem(BUILDER_STATE_KEY, currentSchemaCode())" in save
+    assert "function currentSchemaCode()" in script
+
+
+def test_builder_restores_from_schema_string_through_parse():
+    script = _builder_script()
+    start = script.index("function restoreBuilderState(")
+    end = script.index("\n      restoreBuilderState();", start)
+    restore = script[start:end]
+    assert 'fetch("/schemas/parse"' in restore
+    assert "populateBuilder(data.model_name, data.fields)" in restore
+    assert "seedDefaultBuilder()" in restore
+
+
+def test_builder_restore_falls_back_to_manual_code():
+    script = _builder_script()
+    start = script.index("function restoreBuilderState(")
+    end = script.index("restoreBuilderState();", start)
+    restore = script[start:end]
+    assert "restoreManualCode(saved)" in restore
+
+
+def test_builder_saves_before_switching_tabs():
+    script = _builder_script()
+    start = script.index("function switchTab(")
+    end = script.index("document.querySelectorAll(\".tab\")", start)
+    block = script[start:end]
+    assert "saveBuilderState();" in block
+
+
+def test_builder_debounces_saves_while_editing():
+    script = _builder_script()
+    assert "function scheduleBuilderSave()" in script
+    assert "setTimeout(saveBuilderState, 300)" in script
+    assert 'window.addEventListener("beforeunload", saveBuilderState)' in script
+
+
+def test_builder_seeds_defaults_only_without_saved_schema():
+    script = _builder_script()
+    start = script.index("function restoreBuilderState(")
+    end = script.index("\n      restoreBuilderState();", start)
+    restore = script[start:end]
+    guard = restore.index("if (!saved) {")
+    assert "seedDefaultBuilder();" in restore[guard:]
+
+
+# --- Block G1: SortableJS --------------------------------------------------
+
+
+def test_sortablejs_is_vendored():
+    vendor = REPO_ROOT / "app" / "static" / "vendor" / "sortable.min.js"
+    assert vendor.exists(), "vendored SortableJS is missing"
+    src = vendor.read_text(encoding="utf-8")
+    assert len(src) > 40_000
+    assert "Sortable" in src
+
+
+def test_builder_loads_vendored_sortable():
+    assert '<script src="/vendor/sortable.min.js"></script>' in _html()
+
+
+def test_app_serves_vendored_sortable():
+    main = (REPO_ROOT / "app" / "main.py").read_text(encoding="utf-8")
+    assert '@app.get("/vendor/sortable.min.js")' in main
+    assert "app/static/vendor/sortable.min.js" in main
+
+
+def test_builder_uses_sortable_with_handles_and_nested_groups():
+    script = _builder_script()
+    assert "function initSortable(" in script
+    assert "Sortable.create(" in script
+    assert 'handle: ".drag-handle"' in script
+    assert 'group: { name: "builder-fields", pull: true, put: true }' in script
+    assert "fallbackOnBody: true" in script
+
+
+def test_builder_replaces_manual_pointer_drag():
+    script = _builder_script()
+    assert "dragState" not in script
+    assert "makeFieldDraggable" not in script
+    assert "pointerdown" not in script
+
+
+# --- Block G2: order persistence ------------------------------------------
+
+
+def test_builder_collects_fields_in_dom_order():
+    script = _builder_script()
+    start = script.index("function collectFields(")
+    end = script.index("function rowSearchText(", start)
+    block = script[start:end]
+    assert 'container.querySelectorAll(":scope > .field-row")' in block
+    assert ".forEach(" in block
+
+
+def test_sortable_move_refreshes_levels_and_persists():
+    script = _builder_script()
+    start = script.index("function initSortable(")
+    end = script.index("function updateNestedAddLabel(", start)
+    block = script[start:end]
+    assert "function refreshRowLevels(" in block
+    assert "refreshRowLevels(evt.item)" in block
+    assert "maybeRefreshPreview()" in block
+    assert "saveBuilderState()" in block
+
+
+# --- Block H1: no untranslated markup or dialogs ---------------------------
+
+
+BRAND_KEYS = {"Struct My Data"}
+
+
+def test_builder_translates_every_markup_key():
+    import json
+
+    html = _html()
+    keys = set(
+        re.findall(r'data-i18n(?:-ph|-title|-aria-label)?="([^"]+)"', html)
+    ) - BRAND_KEYS
+    i18n_dir = REPO_ROOT / "app" / "i18n"
+    en = json.loads((i18n_dir / "en.json").read_text(encoding="utf-8"))
+    es = json.loads((i18n_dir / "es.json").read_text(encoding="utf-8"))
+    missing = sorted(k for k in keys if k not in en or k not in es)
+    assert not missing, f"missing translations: {missing}"
+
+
+def test_builder_dialogs_are_translated():
+    script = _builder_script()
+    assert not re.findall(r'\b(?:alert|confirm|prompt)\(\s*["\']', script)
+
+
+def test_builder_dynamic_text_uses_translation_helper():
+    script = _builder_script()
+    literals = re.findall(r'\.textContent = "([^"]*[A-Za-z]{3,}[^"]*)"', script)
+    assert not literals, f"hardcoded dynamic text: {literals}"
