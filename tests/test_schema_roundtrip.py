@@ -62,6 +62,32 @@ class Person(BaseModel):
     assert second["fields"] == first["fields"]
 
 
+def test_field_order_survives_builder_to_code_to_builder():
+    fields = [
+        {"name": "z_last", "type": "str"},
+        {"name": "a_first", "type": "int"},
+        {"name": "m_middle", "type": "Object", "children": [
+            {"name": "z_child", "type": "str"},
+            {"name": "a_child", "type": "int"},
+        ]},
+        {"name": "b_final", "type": "bool"},
+    ]
+    code = build_code("Ordered", fields)
+    assert code.index("z_last") < code.index("a_first")
+    assert code.index("b_final") > code.index("a_first")
+    parsed = parse_schema(code)
+    assert [f["name"] for f in parsed["fields"]] == [
+        "z_last",
+        "a_first",
+        "m_middle",
+        "b_final",
+    ]
+    assert [c["name"] for c in parsed["fields"][2]["children"]] == [
+        "z_child",
+        "a_child",
+    ]
+
+
 def test_generated_code_is_valid_python():
     fields = [
         {"name": "x", "type": "int", "default": "5"},
