@@ -32,11 +32,50 @@ def parse_schema(code: str) -> dict[str, Any]:
     if not classes:
         raise ValueError("No BaseModel subclass found")
 
-    root_cls = classes[-1]
+    root_cls = _find_root_class(classes)
     class_map = {c.name: c for c in classes}
 
     fields = _parse_class_fields(root_cls, class_map)
     return {"model_name": root_cls.name, "fields": fields}
+
+
+def _find_root_class(classes: list[ast.ClassDef]) -> ast.ClassDef:
+    """Return the model that no other model references.
+
+    Builder-generated code declares nested models first and the root last, but
+    hand-written code often declares the root first. Picking the last class (the
+    original behaviour) then returns a nested model, so prefer the last model
+    that no other model uses as a field type.
+    """
+    referenced: set[str] = set()
+    for cls in classes:
+        for node in cls.body:
+            if isinstance(node, ast.AnnAssign):
+                referenced |= _annotation_names(node.annotation)
+
+    for cls in reversed(classes):
+        if cls.name not in referenced:
+            return cls
+    return classes[-1]
+
+
+def _annotation_names(node: ast.AST | None) -> set[str]:
+    if node is None:
+        return set()
+    if isinstance(node, ast.Name):
+        return {node.id}
+    if isinstance(node, ast.Attribute):
+        return {node.attr}
+    if isinstance(node, ast.Subscript):
+        return _annotation_names(node.value) | _annotation_names(node.slice)
+    if isinstance(node, ast.Tuple):
+        names: set[str] = set()
+        for elt in node.elts:
+            names |= _annotation_names(elt)
+        return names
+    if isinstance(node, ast.BinOp):
+        return _annotation_names(node.left) | _annotation_names(node.right)
+    return set()
 
 
 def _collect_base_model_classes(tree: ast.Module) -> list[ast.ClassDef]:
