@@ -261,3 +261,75 @@ class M(BaseModel):
     assert f["type"] == "List[int]"
     assert f["optional"] is True
     assert f["default"] == ""
+
+
+def test_parse_picks_root_when_nested_model_is_declared_last():
+    code = """
+from pydantic import BaseModel
+
+class User(BaseModel):
+    name: str
+    address: Address
+
+class Address(BaseModel):
+    street: str
+    city: str
+"""
+    result = parse_schema(code)
+    assert result["model_name"] == "User"
+    types = {f["name"]: f["type"] for f in result["fields"]}
+    assert types == {"name": "str", "address": "Object"}
+    address = [f for f in result["fields"] if f["name"] == "address"][0]
+    assert [c["name"] for c in address["children"]] == ["street", "city"]
+
+
+def test_parse_picks_root_when_optional_nested_model_is_declared_last():
+    code = """
+from pydantic import BaseModel
+from typing import Optional
+
+class Order(BaseModel):
+    code: str
+    item: Optional[Item] = None
+
+class Item(BaseModel):
+    sku: str
+"""
+    result = parse_schema(code)
+    assert result["model_name"] == "Order"
+    item = [f for f in result["fields"] if f["name"] == "item"][0]
+    assert item["type"] == "Object"
+    assert item["optional"] is True
+    assert [c["name"] for c in item["children"]] == ["sku"]
+
+
+def test_parse_picks_unreferenced_root_when_several_models_exist():
+    code = """
+from pydantic import BaseModel
+from typing import List
+
+class Invoice(BaseModel):
+    number: str
+    items: List[InvoiceItem]
+
+class InvoiceItem(BaseModel):
+    sku: str
+"""
+    result = parse_schema(code)
+    assert result["model_name"] == "Invoice"
+    items = [f for f in result["fields"] if f["name"] == "items"][0]
+    assert [c["name"] for c in items["children"]] == ["sku"]
+
+
+def test_parse_multiple_independent_models_prefers_last_declared():
+    code = """
+from pydantic import BaseModel
+
+class First(BaseModel):
+    a: str
+
+class Second(BaseModel):
+    b: int
+"""
+    result = parse_schema(code)
+    assert result["model_name"] == "Second"
