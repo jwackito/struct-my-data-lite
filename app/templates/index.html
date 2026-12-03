@@ -109,24 +109,46 @@
       max-width: 100%;
     }
 
-    .model-name-row {
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .builder-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    .builder-card-header {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 1rem;
+    }
+    .builder-header-row {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 0.5rem;
-      margin-bottom: 0.75rem;
     }
-    .model-name-row label {
-      flex-shrink: 0;
-      font-size: 0.875rem;
-    }
-    .model-name-row input {
-      flex: 1;
-      max-width: 300px;
+    .builder-name-input {
+      flex: 0 1 180px;
+      min-width: 140px;
       padding: 0.4rem 0.5rem;
-      border: 1px solid #ccc;
-      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
       font-size: 0.875rem;
       font-family: "SF Mono", "Fira Code", "Fira Mono", monospace;
+      font-weight: 600;
+      color: #0f172a;
     }
 
     .field-separator {
@@ -138,8 +160,8 @@
     .field-list {
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
+      gap: 0;
+      margin-bottom: 0;
     }
     .field-row,
     .field-header {
@@ -147,12 +169,12 @@
       grid-template-columns:
         18px
         18px
-        minmax(120px, 1.1fr)
-        132px
-        32px
-        110px
-        minmax(140px, 1.6fr)
-        64px;
+        minmax(110px, 1fr)
+        112px
+        64px
+        minmax(130px, 0.8fr)
+        minmax(120px, 1.5fr)
+        56px;
       gap: 0.4rem;
       align-items: center;
     }
@@ -161,9 +183,22 @@
       min-width: 0;
       box-sizing: border-box;
       padding: 0.4rem 0.5rem;
-      border: 1px solid #ccc;
-      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
       font-size: 0.8rem;
+      background: #fff;
+    }
+    .field-row input:focus, .field-row select:focus {
+      outline: none;
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    .field-row {
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .field-row:hover {
+      background: rgba(248, 250, 252, 0.7);
     }
     .field-row .drag-handle {
       padding: 0.2rem 0;
@@ -179,6 +214,7 @@
     .field-row .drag-handle:active { cursor: grabbing; }
     .field-row .field-name {
       font-family: "SF Mono", "Fira Code", "Fira Mono", monospace;
+      padding-left: calc(0.5rem + 0.75rem * var(--depth, 0));
     }
     .field-row .field-name-invalid {
       border-color: #ef4444;
@@ -245,17 +281,6 @@
       background: #1e293b;
     }
 
-    .field-row-nested {
-      grid-template-columns:
-        14px
-        14px
-        minmax(110px, 1fr)
-        110px
-        28px
-        92px
-        minmax(110px, 1.4fr)
-        60px;
-    }
     .field-row-nested input, .field-row-nested select {
       font-size: 0.75rem;
     }
@@ -264,15 +289,18 @@
       display: flex;
       flex-direction: column;
       grid-column: 1 / -1;
-      gap: 0.4rem;
-      margin: 0.4rem 0 0.2rem;
-      margin-left: 1.5rem;
-      padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-      border-left: 1px solid #d1d5db;
+      gap: 0.25rem;
+      margin: 0.35rem 0 0.25rem;
+      padding: 0.25rem 0;
       background: #fafafa;
-      border-radius: 0 4px 4px 0;
+      border-radius: 6px;
+    }
+    .nested-fields .field-row {
+      padding-left: 0;
+      padding-right: 0;
     }
     .nested-add-field {
+      margin-left: 1.5rem;
       padding: 0.25rem 0.6rem;
       background: transparent;
       color: #6b7280;
@@ -294,133 +322,168 @@
           16px
           16px
           minmax(80px, 1fr)
-          96px
-          28px
-          74px
-          minmax(90px, 1fr)
-          52px;
+          92px
+          56px
+          minmax(100px, 0.9fr)
+          minmax(90px, 1.2fr)
+          48px;
         gap: 0.25rem;
       }
       .field-header { font-size: 0.65rem; }
-      .nested-fields { margin-left: 1rem; }
-      .builder-scroll { max-height: none; }
+      .field-row { padding: 0.4rem 0.5rem; }
     }
 
     .builder-actions {
       display: flex;
       gap: 0.5rem;
+      padding: 0.5rem 1rem 0.75rem;
     }
+    .builder-add {
+      background: transparent;
+      color: #2563eb;
+      padding: 0.4rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .builder-add:hover { background: #eff6ff; }
+    .btn-primary {
+      background: #2563eb;
+      border: 1px solid #2563eb;
+      color: #fff;
+      font-weight: 500;
+    }
+    .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+    .btn-danger {
+      background: #dc2626;
+      border: 1px solid #dc2626;
+      color: #fff;
+    }
+    .btn-danger:hover { background: #b91c1c; border-color: #b91c1c; }
     .btn-secondary {
-      background: #6b7280;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
     }
-    .btn-secondary:hover { background: #4b5563; }
+    .btn-secondary:hover { background: #f8fafc; }
 
     .empty-state {
       color: #9ca3af;
       font-size: 0.875rem;
       font-style: italic;
-      padding: 0.5rem 0;
+      padding: 0.75rem 1rem;
     }
 
     .validation-error {
       color: #dc2626;
       font-size: 0.8rem;
       margin-top: 0.25rem;
+      padding: 0 1rem 0.5rem;
     }
 
     .templates-row {
       display: flex;
-      gap: 0.4rem;
+      gap: 0.3rem;
       align-items: center;
       flex-wrap: wrap;
+      flex: 1 1 0;
+      min-width: 0;
+      justify-content: flex-end;
+      margin-left: auto;
     }
     .templates-row select {
-      flex: 1;
-      min-width: 180px;
+      flex: 1 1 260px;
+      max-width: 384px;
+      min-width: 260px;
       padding: 0.4rem 0.5rem;
-      border: 1px solid #ccc;
-      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
       font-size: 0.8rem;
+      background: #fff;
     }
     .templates-row button {
-      font-size: 0.8rem;
-      padding: 0.4rem 0.7rem;
+      font-size: 0.7rem;
+      padding: 0.3rem 0.45rem;
+      border-radius: 6px;
+      align-self: center;
+      white-space: nowrap;
     }
-    .btn-danger {
-      background: #dc2626;
+    .templates-row .btn-danger {
+      padding: 0.3rem 0.55rem;
+      font-size: 0.9rem;
+      line-height: 1.2;
     }
-    .btn-danger:hover { background: #b91c1c; }
     .builder-help {
-      font-size: 0.85rem;
-      color: #6b7280;
-      margin: 0 0 0.75rem;
-    }
-    .builder-sticky {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: #fff;
-      padding-bottom: 0.5rem;
-      border-bottom: 1px solid #e5e7eb;
-      margin-bottom: 0.5rem;
-    }
-    .saved-schemas-label {
-      display: block;
       font-size: 0.8rem;
-      color: #6b7280;
-      margin-bottom: 0.25rem;
+      color: #64748b;
+      margin: 0 0 0.5rem;
     }
     .builder-tools {
       display: flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.5rem;
       flex-wrap: wrap;
-      margin-top: 0.5rem;
+      margin-top: 0.75rem;
     }
     .builder-tools input[type="search"] {
-      flex: 1 1 160px;
+      flex: 1 1 200px;
+      min-width: 140px;
       padding: 0.4rem 0.5rem;
-      border: 1px solid #ccc;
-      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
       font-size: 0.8rem;
+    }
+    .builder-tools-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-left: auto;
     }
     .builder-tools .field-count {
       font-size: 0.75rem;
-      color: #6b7280;
+      color: #64748b;
       white-space: nowrap;
     }
-    .builder-tools button {
+    .btn-ghost {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      padding: 0.3rem 0.5rem;
+      border-radius: 6px;
       font-size: 0.75rem;
-      padding: 0.3rem 0.55rem;
+      align-self: center;
     }
+    .btn-ghost:hover { background: #f1f5f9; color: #1e293b; }
     .builder-scroll {
-      max-height: calc(100vh - 340px);
+      max-height: 55vh;
       min-height: 180px;
       overflow-y: auto;
-      padding-right: 0.25rem;
     }
     .builder-scroll .field-header {
       position: sticky;
       top: 0;
-      z-index: 2;
-      background: #fff;
-      padding-top: 0.25rem;
-    }
-    .field-header {
-      padding: 0 0 0.25rem;
-      font-size: 0.72rem;
-      color: #6b7280;
+      z-index: 10;
+      background: rgba(248, 250, 252, 0.95);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid #e2e8f0;
+      padding: 0.625rem 1rem;
+      font-size: 0.6875rem;
       font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
     }
     .field-header .fh-opt { text-align: center; }
+    .field-header span {
+      white-space: normal;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
     .field-header .fh-name,
     .field-header .fh-type,
     .field-header .fh-default,
     .field-header .fh-desc {
       padding-left: calc(0.5rem + 1px);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
     .field-row .field-optional {
@@ -433,15 +496,23 @@
     }
     .field-row .field-default {
       padding: 0.4rem 0.5rem;
-      border: 1px solid #ccc;
-      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
       font-size: 0.8rem;
+      background: #fff;
     }
     .field-row .field-default:disabled {
       background: #f3f4f6;
       color: #9ca3af;
       cursor: not-allowed;
       opacity: 0.7;
+    }
+    .field-default-placeholder {
+      text-align: center;
+      color: #cbd5e1;
+      font-size: 0.85rem;
+      line-height: 1;
+      user-select: none;
     }
     .field-actions {
       display: flex;
@@ -487,9 +558,48 @@
     }
     .advanced-actions button { font-size: 0.8rem; padding: 0.4rem 0.7rem; }
 
+    [data-theme="dark"] .builder-card {
+      background: #1a1a1a;
+      border-color: #404040;
+      box-shadow: none;
+    }
+    [data-theme="dark"] .builder-card-header {
+      background: #232323;
+      border-bottom-color: #404040;
+    }
+    [data-theme="dark"] .builder-name-input,
+    [data-theme="dark"] .templates-row select {
+      background: #2d2d2d;
+      color: #e5e5e5;
+      border-color: #555;
+    }
     [data-theme="dark"] .builder-help, [data-theme="dark"] .field-header, [data-theme="dark"] .advanced-status { color: #9ca3af; }
-    [data-theme="dark"] .builder-sticky { background: #1a1a1a; border-bottom-color: #404040; }
-    [data-theme="dark"] .builder-scroll .field-header { background: #1a1a1a; }
+    [data-theme="dark"] .builder-scroll .field-header {
+      background: rgba(26, 26, 26, 0.95);
+      border-bottom-color: #404040;
+    }
+    [data-theme="dark"] .field-row { border-bottom-color: #2d2d2d; }
+    [data-theme="dark"] .field-row:hover { background: #232323; }
+    [data-theme="dark"] .field-default-placeholder { color: #4b5563; }
+    [data-theme="dark"] .btn-secondary {
+      background: #2d2d2d;
+      border-color: #555;
+      color: #e5e5e5;
+    }
+    [data-theme="dark"] .btn-secondary:hover { background: #3a3a3a; }
+    [data-theme="dark"] .btn-ghost { color: #9ca3af; }
+    [data-theme="dark"] .btn-ghost:hover { background: #2d2d2d; color: #e5e5e5; }
+    [data-theme="dark"] .builder-add { color: #60a5fa; }
+    [data-theme="dark"] .builder-add:hover { background: #1e293b; }
+    [data-theme="dark"] .btn-danger {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+    [data-theme="dark"] .btn-danger:hover {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
     [data-theme="dark"] .builder-tools .field-count { color: #9ca3af; }
     [data-theme="dark"] .advanced-status.manual { color: #fbbf24; }
     [data-theme="dark"] .field-row .field-default, [data-theme="dark"] #advanced-panel textarea { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
@@ -504,16 +614,21 @@
     [data-theme="dark"] th, [data-theme="dark"] td { border-color: #404040; }
     [data-theme="dark"] th { background: #2d2d2d; }
     [data-theme="dark"] .error { color: #fca5a5; background: #3b1a1a; border-color: #7f1d1d; }
-    [data-theme="dark"] .btn:hover, [data-theme="dark"] #add-field:hover { background: #3b82f6; }
     [data-theme="dark"] .field-row .remove-field:hover { color: #fca5a5; }
     [data-theme="dark"] .field-row .duplicate-field { color: #9ca3af; }
     [data-theme="dark"] .field-row .duplicate-field:hover { color: #e5e5e5; }
     [data-theme="dark"] .field-row .field-default:disabled { background: #262626; color: #6b7280; border-color: #444; }
-    [data-theme="dark"] .nested-fields { border-left-color: #4b5563; background: #232323; }
+    [data-theme="dark"] .nested-fields { background: #232323; }
     [data-theme="dark"] .nested-add-field { border-color: #4b5563; color: #9ca3af; }
     [data-theme="dark"] .nested-add-field:hover { background: #2d2d2d; color: #e5e5e5; }
     [data-theme="dark"] .validation-error { color: #fca5a5; background: #3b1a1a; border-color: #7f1d1d; }
-    [data-theme="dark"] .templates-row button { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
+
+    @media (max-width: 760px) {
+      .builder-scroll .field-header {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+      }
+    }
   </style>
 {% endblock %}
 {% block content %}
@@ -538,47 +653,51 @@
       <div class="tab-panel active" id="tab-builder">
         <div class="builder">
           <p class="builder-help" data-i18n="Describe the data you want to extract. Add one row per field.">Describe the data you want to extract. Add one row per field.</p>
-          <div class="builder-sticky" id="builder-sticky">
-            <div class="model-name-row">
-              <label for="model-name" data-i18n="Schema Name">Schema Name</label>
-              <input type="text" id="model-name" value="ExtractedData">
+          <div class="builder-card">
+            <div class="builder-card-header" id="builder-sticky">
+              <div class="builder-header-row">
+                <label class="sr-only" for="model-name" data-i18n="Schema Name">Schema Name</label>
+                <input type="text" id="model-name" class="builder-name-input" value="ExtractedData">
+                <div class="templates-row">
+                  <label class="saved-schemas-label sr-only" for="template-select" data-i18n="Saved Schemas">Saved Schemas</label>
+                  <select id="template-select">
+                    <option value="" data-i18n="Select a saved schema...">Select a saved schema...</option>
+                  </select>
+                  <button type="button" id="template-load" class="btn-primary" data-i18n="Load">Load</button>
+                  <button type="button" id="template-save" class="btn-secondary" data-i18n="Save">Save</button>
+                  <button type="button" id="template-copy" class="btn-secondary" data-i18n="Copy">Copy</button>
+                  <button type="button" id="template-export" class="btn-secondary" data-i18n="Export">Export</button>
+                  <button type="button" id="template-import" class="btn-secondary" data-i18n="Import .py">Import .py</button>
+                  <button type="button" id="template-delete" class="btn-danger" data-i18n-title="Delete saved schema" data-i18n-aria-label="Delete saved schema">&times;</button>
+                  <input type="file" id="template-import-input" accept=".py,.json,.txt" style="display:none">
+                </div>
+              </div>
+              <div class="builder-tools" id="builder-tools">
+                <input type="search" id="field-filter" placeholder="Filter fields..." data-i18n-ph="Filter fields...">
+                <div class="builder-tools-actions">
+                  <span class="field-count"><span data-i18n="Total fields">Total fields</span>: <span id="field-count">0</span></span>
+                  <button type="button" id="collapse-all" class="btn-ghost" data-i18n="Collapse all">Collapse all</button>
+                  <button type="button" id="expand-all" class="btn-ghost" data-i18n="Expand all">Expand all</button>
+                </div>
+              </div>
             </div>
-            <label class="saved-schemas-label" for="template-select" data-i18n="Saved Schemas">Saved Schemas</label>
-            <div class="templates-row">
-              <select id="template-select">
-                <option value="" data-i18n="Select a saved schema...">Select a saved schema...</option>
-              </select>
-              <button type="button" id="template-load" data-i18n="Load">Load</button>
-              <button type="button" id="template-save" class="btn-secondary" data-i18n="Save">Save</button>
-              <button type="button" id="template-copy" class="btn-secondary" data-i18n="Copy">Copy</button>
-              <button type="button" id="template-delete" class="btn-danger" data-i18n-title="Delete saved schema" data-i18n-aria-label="Delete saved schema">&times;</button>
-              <button type="button" id="template-export" class="btn-secondary" data-i18n="Export">Export</button>
-              <button type="button" id="template-import" class="btn-secondary" data-i18n="Import .py file...">Import .py file...</button>
-              <input type="file" id="template-import-input" accept=".py,.json,.txt" style="display:none">
+            <div class="builder-scroll" id="builder-scroll">
+              <div class="field-header">
+                <span class="fh-spacer"></span>
+                <span class="fh-spacer"></span>
+                <span class="fh-name" data-i18n="Field name">Field name</span>
+                <span class="fh-type" data-i18n="Type">Type</span>
+                <span class="fh-opt" data-i18n="Optional" data-i18n-title="Optional field">Optional</span>
+                <span class="fh-default" data-i18n="Default">Default</span>
+                <span class="fh-desc" data-i18n="Description">Description</span>
+                <span class="fh-actions"></span>
+              </div>
+              <div class="field-list" id="field-list"></div>
+              <div class="builder-actions">
+                <button type="button" id="add-field" class="builder-add" data-i18n="+ Add Field">+ Add Field</button>
+              </div>
+              <div id="builder-error" class="validation-error" style="display:none"></div>
             </div>
-            <div class="builder-tools" id="builder-tools">
-              <input type="search" id="field-filter" placeholder="Filter fields..." data-i18n-ph="Filter fields...">
-              <span class="field-count"><span data-i18n="Total fields">Total fields</span>: <span id="field-count">0</span></span>
-              <button type="button" id="collapse-all" class="btn-secondary" data-i18n="Collapse all">Collapse all</button>
-              <button type="button" id="expand-all" class="btn-secondary" data-i18n="Expand all">Expand all</button>
-            </div>
-          </div>
-          <div class="builder-scroll" id="builder-scroll">
-            <div class="field-header">
-              <span class="fh-spacer"></span>
-              <span class="fh-spacer"></span>
-              <span class="fh-name" data-i18n="Field name">Field name</span>
-              <span class="fh-type" data-i18n="Type">Type</span>
-              <span class="fh-opt" data-i18n="Opt" data-i18n-title="Optional field">Opt</span>
-              <span class="fh-default" data-i18n="Default">Default</span>
-              <span class="fh-desc" data-i18n="Description">Description</span>
-              <span class="fh-actions"></span>
-            </div>
-            <div class="field-list" id="field-list"></div>
-            <div class="builder-actions">
-              <button type="button" id="add-field" data-i18n="+ Add Field">+ Add Field</button>
-            </div>
-            <div id="builder-error" class="validation-error" style="display:none"></div>
           </div>
         </div>
       </div>
@@ -725,6 +844,7 @@
         }
         (function walk(current, level) {
           current.dataset.level = String(level);
+          current.style.setProperty("--depth", String(level));
           current.classList.toggle("field-row-nested", level > 0);
           var nc = current.querySelector(":scope > .nested-fields");
           if (!nc) return;
@@ -815,6 +935,7 @@
         var row = document.createElement("div");
         row.className = "field-row" + (level > 0 ? " field-row-nested" : "");
         row.dataset.level = level;
+        row.style.setProperty("--depth", String(level));
 
         var handle = document.createElement("span");
         handle.className = "drag-handle";
@@ -845,6 +966,10 @@
         defaultInput.className = "field-default";
         defaultInput.placeholder = window.t("default");
         defaultInput.value = defaultVal || "";
+
+        var defaultPlaceholder = document.createElement("span");
+        defaultPlaceholder.className = "field-default-placeholder";
+        defaultPlaceholder.textContent = "\u2014";
 
         var descInput = document.createElement("input");
         descInput.type = "text";
@@ -905,6 +1030,7 @@
         row.appendChild(typeSelect);
         row.appendChild(optInput);
         row.appendChild(defaultInput);
+        row.appendChild(defaultPlaceholder);
         row.appendChild(descInput);
         row.appendChild(actions);
 
@@ -930,11 +1056,15 @@
 
         function syncDefaultVisibility() {
           var isNested = !!NESTED[typeSelect.value];
-          defaultInput.style.display = NESTED[typeSelect.value] ? "none" : "";
-          defaultInput.disabled = isNested || (!optInput.checked && !defaultInput.value);
+          var hasValue = defaultInput.value.trim() !== "";
+          var editable = !isNested && (optInput.checked || hasValue);
+          defaultInput.style.display = editable ? "" : "none";
+          defaultInput.disabled = !editable;
+          defaultPlaceholder.style.display = editable ? "none" : "";
         }
 
         optInput.addEventListener("change", syncDefaultVisibility);
+        defaultInput.addEventListener("change", syncDefaultVisibility);
 
         typeSelect.addEventListener("change", function () {
           var val = this.value;

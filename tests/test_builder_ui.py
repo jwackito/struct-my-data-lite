@@ -130,10 +130,9 @@ def test_builder_type_catalog_covers_scalars_and_composites():
 
 def test_builder_default_input_is_hidden_for_composite_types():
     script = _builder_script()
-    assert (
-        'defaultInput.style.display = NESTED[typeSelect.value] ? "none" : "";'
-        in script
-    )
+    assert "var editable = !isNested && (optInput.checked || hasValue);" in script
+    assert 'defaultInput.style.display = editable ? "" : "none";' in script
+    assert 'defaultPlaceholder.style.display = editable ? "none" : "";' in script
 
 
 def test_builder_enter_on_description_adds_and_focuses_sibling():
@@ -159,15 +158,20 @@ def test_builder_uses_schema_name_label():
 def test_builder_has_sticky_header():
     html = _html()
     assert 'id="builder-sticky"' in html
-    assert ".builder-sticky" in html
+    assert ".builder-card-header" in html
+    assert ".builder-scroll .field-header {" in html
     assert "position: sticky" in html
 
 
 def test_builder_has_internal_scroll_area():
     html = _html()
     assert 'id="builder-scroll"' in html
-    assert "overflow-y: auto" in html
-    assert "calc(100vh" in html
+    start = html.index(".builder-scroll {")
+    end = html.index("}", start)
+    block = html[start:end]
+    assert "overflow-y: auto" in block
+    assert "max-height: 55vh" in block
+    assert "calc(100vh" not in block
 
 
 def test_builder_has_secondary_toolbar():
@@ -226,16 +230,20 @@ def test_builder_chevron_uses_visibility_to_keep_column_alignment():
     assert 'toggleBtn.style.display = "none"' not in script
 
 
-def test_builder_nested_guides_indent_24px_per_level():
-    html = _html()
-    assert "border-left" in html
-    for indent in ["margin-left: 24px", "margin-left: 1.5rem"]:
-        if indent in html:
-            break
-    else:
-        raise AssertionError("nested fields do not indent by 24px per level")
-    # Nested rows must not add their own extra offset on top of the guide.
-    assert ".field-row-nested {\n      margin-left" not in html
+def test_builder_nested_columns_stay_aligned_with_header():
+    name_block = _css_block(r"\.field-row \.field-name")
+    assert "padding-left: calc(0.5rem + 0.75rem * var(--depth" in name_block
+    nested_block = _css_block(r"\.nested-fields")
+    assert "margin-left: 1.5rem" not in nested_block
+    assert "padding-left: 1rem" not in nested_block
+    child_block = _css_block(r"\.nested-fields \.field-row")
+    assert "padding-left: 0" in child_block
+    assert "padding-right: 0" in child_block
+
+
+def test_builder_js_tracks_nesting_depth_for_indent():
+    script = _builder_script()
+    assert 'style.setProperty("--depth"' in script
 
 
 def test_builder_removes_redundant_move_arrows():
@@ -314,17 +322,20 @@ def test_builder_row_actions_are_grouped_in_one_cell():
 
 def test_builder_default_input_requires_optional_flag():
     script = _builder_script()
-    assert (
-        "defaultInput.disabled = isNested || (!optInput.checked && !defaultInput.value);"
-        in script
-    )
+    assert 'var hasValue = defaultInput.value.trim() !== "";' in script
+    assert "var editable = !isNested && (optInput.checked || hasValue);" in script
     assert 'optInput.addEventListener("change", syncDefaultVisibility);' in script
+    assert 'defaultInput.addEventListener("change", syncDefaultVisibility);' in script
     assert "!defEl.disabled" in script
 
 
-def test_builder_default_input_has_disabled_style():
+def test_builder_default_placeholder_has_muted_style():
     html = _html()
-    assert ".field-default:disabled" in html
+    start = html.index(".field-default-placeholder {")
+    end = html.index("}", start)
+    block = html[start:end]
+    assert "text-align: center" in block
+    assert "color: #cbd5e1" in block
 
 
 def test_builder_row_inputs_use_border_box():
@@ -657,3 +668,214 @@ def test_builder_dynamic_text_uses_translation_helper():
     script = _builder_script()
     literals = re.findall(r'\.textContent = "([^"]*[A-Za-z]{3,}[^"]*)"', script)
     assert not literals, f"hardcoded dynamic text: {literals}"
+
+
+# --- Block J: visual hierarchy (card, compact header, sticky columns) ------
+
+
+def test_builder_uses_card_container():
+    html = _html()
+    card = html.index('class="builder-card"')
+    sticky = html.index('id="builder-sticky"')
+    scroll = html.index('id="builder-scroll"')
+    assert card < sticky < scroll
+    start = html.index(".builder-card {")
+    end = html.index("}", start)
+    block = html[start:end]
+    for token in [
+        "border: 1px solid #e2e8f0",
+        "border-radius: 12px",
+        "box-shadow",
+        "overflow: hidden",
+    ]:
+        assert token in block
+
+
+def test_builder_header_is_compact_and_two_rows():
+    html = _html()
+    header = html[html.index('id="builder-sticky"') : html.index('id="builder-scroll"')]
+    assert 'class="builder-header-row"' in header
+    assert 'id="model-name"' in header
+    assert 'id="template-select"' in header
+    assert 'class="builder-tools"' in header
+    assert 'id="field-filter"' in header
+    assert "builder-tools-actions" in header
+    assert header.index('id="model-name"') < header.index('id="template-select"')
+    assert header.index('id="field-filter"') < header.index("builder-tools-actions")
+
+
+def test_builder_header_labels_are_visually_hidden():
+    html = _html()
+    assert ".sr-only {" in html
+    assert 'class="sr-only"' in html
+    assert 'class="saved-schemas-label sr-only"' in html
+
+
+def test_builder_help_is_a_caption_above_the_card():
+    html = _html()
+    assert html.index('class="builder-help"') < html.index('class="builder-card"')
+
+
+def test_builder_column_header_is_sticky_and_uppercase():
+    html = _html()
+    start = html.index(".builder-scroll .field-header {")
+    end = html.index("}", start)
+    block = html[start:end]
+    for token in [
+        "position: sticky",
+        "top: 0",
+        "backdrop-filter",
+        "border-bottom: 1px solid",
+        "text-transform: uppercase",
+        "letter-spacing",
+    ]:
+        assert token in block
+
+
+def test_builder_rows_use_bottom_borders_and_hover():
+    html = _html()
+    start = html.index(".field-row {")
+    end = html.index("}", start)
+    block = html[start:end]
+    assert "border-bottom: 1px solid" in block
+    assert "padding:" in block
+    assert ".field-row:hover {" in html
+
+
+def test_builder_secondary_buttons_are_outlined():
+    html = _html()
+    start = html.index(".btn-secondary {")
+    end = html.index("}", start)
+    block = html[start:end]
+    assert "background: #fff" in block
+    assert "border: 1px solid" in block
+    assert "color: #334155" in block
+
+
+def test_builder_add_field_is_link_style():
+    html = _html()
+    assert 'class="builder-add"' in html
+    start = html.index(".builder-add {")
+    end = html.index("}", start)
+    block = html[start:end]
+    assert "background: transparent" in block
+    assert "color: #2563eb" in block
+
+
+def test_builder_nested_tree_indent():
+    html = _html()
+    start = html.index(".nested-fields {")
+    end = html.index("}", start)
+    block = html[start:end]
+    assert "grid-column: 1 / -1" in block
+    assert "margin-left: 1.5rem" not in block
+    assert "padding-left: 1rem" not in block
+    # Indentation lives inside the name cell so the other columns keep the
+    # same x position as the sticky column headers.
+    name_block = _css_block(r"\.field-row \.field-name")
+    assert "var(--depth" in name_block
+
+
+def test_builder_default_cell_has_dash_placeholder():
+    script = _builder_script()
+    assert 'className = "field-default-placeholder"' in script
+    assert 'defaultPlaceholder.textContent = "\\u2014";' in script
+    assert "row.appendChild(defaultPlaceholder);" in script
+
+
+def test_builder_keeps_imported_default_for_required_field():
+    script = _builder_script()
+    assert "var hasValue = defaultInput.value.trim() !== \"\";" in script
+    assert "optInput.checked || hasValue" in script
+
+
+def test_builder_hidden_default_is_not_collected():
+    script = _builder_script()
+    assert 'defEl.style.display !== "none"' in script
+
+
+def test_builder_optional_header_key_is_translated():
+    import json
+
+    i18n_dir = REPO_ROOT / "app" / "i18n"
+    for lang, expected in (("en", "Optional"), ("es", "Opcional")):
+        data = json.loads((i18n_dir / f"{lang}.json").read_text(encoding="utf-8"))
+        assert data.get("Optional") == expected
+    assert 'data-i18n="Optional"' in _html()
+
+
+def test_builder_card_has_dark_theme_overrides():
+    html = _html()
+    assert '[data-theme="dark"] .builder-card {' in html
+    assert '[data-theme="dark"] .builder-card-header {' in html
+    assert '[data-theme="dark"] .field-default-placeholder {' in html
+
+
+# --- Block K: header legibility and action colours --------------------------
+
+
+def _css_block(selector_pattern: str) -> str:
+    match = re.search(selector_pattern + r"\s*\{([^}]*)\}", _html())
+    assert match, f"rule not found: {selector_pattern}"
+    return match.group(0)
+
+
+def _grid_columns() -> list[str]:
+    match = re.search(r"grid-template-columns:\s*([^;]+);", _html())
+    assert match, "grid-template-columns not found"
+    return re.findall(r"minmax\([^)]*\)|\S+", match.group(1))
+
+
+def test_builder_optional_header_column_fits_full_label():
+    columns = _grid_columns()
+    assert len(columns) == 8, columns
+    optional = int(columns[4].replace("px", ""))
+    assert optional >= 64, f"optional column too narrow: {columns[4]}"
+    assert columns[5].startswith("minmax(130px"), columns[5]
+
+
+def test_builder_header_labels_wrap_instead_of_truncating():
+    block = _css_block(r"\.field-header span")
+    assert "white-space: normal" in block
+    assert "text-overflow: ellipsis" not in block
+    assert "line-height:" in block
+
+
+def test_builder_load_button_uses_primary_style():
+    html = _html()
+    assert re.search(
+        r'<button[^>]*id="template-load"[^>]*class="btn-primary"', html
+    ), "Load button must use btn-primary"
+    block = _css_block(r"\.btn-primary")
+    assert "background: #2563eb" in block
+    assert "color: #fff" in block
+    hover = _css_block(r"\.btn-primary:hover")
+    assert "#1d4ed8" in hover
+
+
+def test_builder_delete_button_is_solid_danger():
+    html = _html()
+    sizing = _css_block(r"\.templates-row \.btn-danger")
+    assert "transparent" not in sizing
+    assert "background" not in sizing
+    block = _css_block(r"(?m)^    \.btn-danger")
+    assert "background: #dc2626" in block
+    assert "color: #fff" in block
+    hover = _css_block(r"\.btn-danger:hover")
+    assert "#b91c1c" in hover
+    dark = _css_block(r'\[data-theme="dark"\] \.btn-danger')
+    assert "#dc2626" in dark
+
+
+def test_builder_saved_schemas_select_wide_enough():
+    block = _css_block(r"\.templates-row select")
+    assert "min-width: 260px" in block
+    assert "max-width: 384px" in block
+
+
+def test_builder_nested_rows_share_the_header_grid():
+    html = _html()
+    assert ".field-row-nested {" not in html, (
+        "nested rows must not override the shared grid"
+    )
+    assert ".field-row-nested input, .field-row-nested select {" in html
