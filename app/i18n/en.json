@@ -236,6 +236,7 @@
   "Select a model...": "Select a model...",
   "Name for this schema:": "Name for this schema:",
   "Select a schema first.": "Select a schema first.",
+  "This will replace the current fields. Continue?": "This will replace the current fields. Continue?",
   "Delete this schema?": "Delete this schema?",
   "Estimated cost ${cost} for {count} {noun} with {model}. Continue?": "Estimated cost ${cost} for {count} {noun} with {model}. Continue?",
   "document": "document",

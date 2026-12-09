@@ -139,16 +139,11 @@
       flex-wrap: wrap;
       gap: 0.5rem;
     }
-    .builder-name-input {
-      flex: 0 1 180px;
-      min-width: 140px;
-      padding: 0.4rem 0.5rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 0.875rem;
-      font-family: "SF Mono", "Fira Code", "Fira Mono", monospace;
-      font-weight: 600;
-      color: #0f172a;
+    .schema-picker {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      min-width: 0;
     }
 
     .field-separator {
@@ -383,7 +378,7 @@
 
     .templates-row {
       display: flex;
-      gap: 0.3rem;
+      gap: 0.25rem;
       align-items: center;
       flex-wrap: wrap;
       flex: 1 1 0;
@@ -391,9 +386,9 @@
       justify-content: flex-end;
       margin-left: auto;
     }
-    .templates-row select {
+    .schema-picker select {
       flex: 1 1 260px;
-      max-width: 384px;
+      max-width: 340px;
       min-width: 260px;
       padding: 0.4rem 0.5rem;
       border: 1px solid #cbd5e1;
@@ -403,7 +398,7 @@
     }
     .templates-row button {
       font-size: 0.7rem;
-      padding: 0.3rem 0.45rem;
+      padding: 0.3rem 0.4rem;
       border-radius: 6px;
       align-self: center;
       white-space: nowrap;
@@ -412,6 +407,20 @@
       padding: 0.3rem 0.55rem;
       font-size: 0.9rem;
       line-height: 1.2;
+    }
+    @media (max-width: 719px) {
+      .schema-picker {
+        width: 100%;
+      }
+      .schema-picker select {
+        flex: 1 1 auto;
+        max-width: none;
+      }
+      .templates-row {
+        flex: 1 1 100%;
+        margin-left: 0;
+        justify-content: flex-start;
+      }
     }
     .builder-help {
       font-size: 0.8rem;
@@ -567,8 +576,7 @@
       background: #232323;
       border-bottom-color: #404040;
     }
-    [data-theme="dark"] .builder-name-input,
-    [data-theme="dark"] .templates-row select {
+    [data-theme="dark"] .schema-picker select {
       background: #2d2d2d;
       color: #e5e5e5;
       border-color: #555;
@@ -656,14 +664,14 @@
           <div class="builder-card">
             <div class="builder-card-header" id="builder-sticky">
               <div class="builder-header-row">
-                <label class="sr-only" for="model-name" data-i18n="Schema Name">Schema Name</label>
-                <input type="text" id="model-name" class="builder-name-input" value="ExtractedData">
-                <div class="templates-row">
+                <div class="schema-picker">
                   <label class="saved-schemas-label sr-only" for="template-select" data-i18n="Saved Schemas">Saved Schemas</label>
                   <select id="template-select">
                     <option value="" data-i18n="Select a saved schema...">Select a saved schema...</option>
                   </select>
                   <button type="button" id="template-load" class="btn-primary" data-i18n="Load">Load</button>
+                </div>
+                <div class="templates-row">
                   <button type="button" id="template-save" class="btn-secondary" data-i18n="Save">Save</button>
                   <button type="button" id="template-copy" class="btn-secondary" data-i18n="Copy">Copy</button>
                   <button type="button" id="template-export" class="btn-secondary" data-i18n="Export">Export</button>
@@ -749,7 +757,7 @@
       var NESTED = { "Object": true, "List[Object]": true };
 
       var fieldList = document.getElementById("field-list");
-      var modelNameInput = document.getElementById("model-name");
+      var builderModelName = "ExtractedData";
       var textarea = document.querySelector("textarea[name='pydantic_schema']");
       var builderError = document.getElementById("builder-error");
       var advancedPanel = document.getElementById("advanced-panel");
@@ -1139,7 +1147,7 @@
       }
 
       function populateBuilder(modelName, fields) {
-        modelNameInput.value = modelName || "ExtractedData";
+        builderModelName = modelName || "ExtractedData";
         fieldList.querySelectorAll(".field-row").forEach(function (r) { r.remove(); });
         toggleEmptyState(fieldList);
         (fields || []).forEach(function (f) { addFieldFromData(f, 0, fieldList); });
@@ -1416,8 +1424,25 @@
         builderError.style.display = "none";
       }
 
+      function schemaNameToClassName(name) {
+        var stripped = String(name || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+        var words = stripped
+          .replace(/[^a-zA-Z0-9]+/g, " ")
+          .trim()
+          .split(/\s+/)
+          .filter(function (w) { return w.length > 0; });
+        var className = words.map(function (w) {
+          return w.charAt(0).toUpperCase() + w.slice(1);
+        }).join("");
+        if (!className) return "ExtractedData";
+        if (/^[0-9]/.test(className)) className = "Schema" + className;
+        return className;
+      }
+
       function currentModelName() {
-        return modelNameInput.value.trim() || "ExtractedData";
+        return builderModelName || "ExtractedData";
       }
 
       function refreshPreview() {
@@ -1471,11 +1496,6 @@
         maybeRefreshPreview();
         if (filterInput && filterInput.value.trim()) applyFieldFilter();
       });
-      modelNameInput.addEventListener("input", function () {
-        scheduleBuilderSave();
-        maybeRefreshPreview();
-      });
-
       if (filterInput) filterInput.addEventListener("input", applyFieldFilter);
       var collapseAllBtn = document.getElementById("collapse-all");
       var expandAllBtn = document.getElementById("expand-all");
@@ -1586,22 +1606,37 @@
         var err = validateBuilder(fields);
         if (err) { showBuilderError(err); return; }
         hideBuilderError();
-        var code = buildSchemaCode(currentModelName(), fields);
         var name = prompt(window.t("Name for this schema:"));
         if (!name || !name.trim()) return;
+        var className = schemaNameToClassName(name.trim());
+        builderModelName = className;
+        var code = buildSchemaCode(className, fields);
         fetch("/schemas", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: name.trim(), pydantic_schema: code }),
         }).then(function (r) {
           if (!r.ok) { r.json().then(function (e) { alert(window.t(e.detail)); }); return; }
+          refreshPreview();
+          saveBuilderState();
           loadTemplateList();
         });
       });
 
-      document.getElementById("template-load").addEventListener("click", function () {
-        var id = getSelectedTemplateId();
-        if (!id) { alert(window.t("Select a schema first.")); return; }
+      var lastLoadedTemplateId = "";
+
+      function loadSelectedTemplate(id, opts) {
+        opts = opts || {};
+        var sel = document.getElementById("template-select");
+        if (!id) {
+          if (!opts.silent) alert(window.t("Select a schema first."));
+          return;
+        }
+        if (fieldList.querySelector(".field-row") &&
+            !window.confirm(window.t("This will replace the current fields. Continue?"))) {
+          if (sel) sel.value = opts.previousId || "";
+          return;
+        }
         fetch("/schemas/" + id)
           .then(function (r) { return r.json(); })
           .then(function (s) {
@@ -1609,20 +1644,38 @@
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ pydantic_schema: s.pydantic_schema }),
+            }).then(function (r) {
+              if (!r.ok) {
+                r.json().then(function (e) { alert(window.t(e.detail) || window.t("Parse failed")); });
+                return null;
+              }
+              return r.json().then(function (data) {
+                return { schema: s, data: data };
+              });
             });
           })
-          .then(function (r) {
-            if (!r.ok) { r.json().then(function (e) { alert(window.t(e.detail) || window.t("Parse failed")); }); return null; }
-            return r.json();
-          })
-          .then(function (data) {
-            if (!data) return;
-            populateBuilder(data.model_name, data.fields);
+          .then(function (result) {
+            if (!result || !result.data) return;
+            populateBuilder(schemaNameToClassName(result.schema.name), result.data.fields);
+            lastLoadedTemplateId = id;
             manualCode = false;
             refreshPreview();
             updateAdvancedStatus();
+            saveBuilderState();
             switchTab("builder");
           });
+      }
+
+      document.getElementById("template-select").addEventListener("change", function () {
+        var id = this.value;
+        if (!id) { lastLoadedTemplateId = ""; return; }
+        loadSelectedTemplate(id, { previousId: lastLoadedTemplateId, silent: true });
+      });
+
+      document.getElementById("template-load").addEventListener("click", function () {
+        var id = getSelectedTemplateId();
+        if (!id) { alert(window.t("Select a schema first.")); return; }
+        loadSelectedTemplate(id, { previousId: lastLoadedTemplateId });
       });
 
       document.getElementById("template-copy").addEventListener("click", function () {
@@ -1746,7 +1799,7 @@
       function seedDefaultBuilder() {
         addField("names", "List[str]", "Full names of all people", false, "");
         addField("positions", "List[str]", "Positions in same order", false, "");
-        modelNameInput.value = "OfficialsList";
+        builderModelName = "OfficialsList";
       }
 
       function restoreManualCode(code) {

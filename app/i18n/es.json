@@ -236,6 +236,7 @@
   "Select a model...": "Selecciona un modelo...",
   "Name for this schema:": "Nombre para este esquema:",
   "Select a schema first.": "Selecciona un esquema primero.",
+  "This will replace the current fields. Continue?": "Se reemplazarán los campos actuales. ¿Continuar?",
   "Delete this schema?": "¿Eliminar este esquema?",
   "Estimated cost ${cost} for {count} {noun} with {model}. Continue?": "Costo estimado ${cost} para {count} {noun} con {model}. ¿Continuar?",
   "document": "documento",
