@@ -758,6 +758,8 @@
 
       var fieldList = document.getElementById("field-list");
       var builderModelName = "ExtractedData";
+      var cleanBuilderSignature = null;
+      var forceBuilderDirty = false;
       var textarea = document.querySelector("textarea[name='pydantic_schema']");
       var builderError = document.getElementById("builder-error");
       var advancedPanel = document.getElementById("advanced-panel");
@@ -1154,6 +1156,7 @@
         updateFieldCount();
         applyFieldFilter();
         maybeRefreshPreview();
+        markBuilderClean();
       }
 
       function toggleEmptyState(container) {
@@ -1185,6 +1188,47 @@
           if (field) fields.push(field);
         });
         return fields;
+      }
+
+      function builderFieldSnapshot(container) {
+        container = container || fieldList;
+        var rows = [];
+        container.querySelectorAll(":scope > .field-row").forEach(function (row) {
+          var nameEl = row.querySelector(".field-name");
+          var typeEl = row.querySelector(".field-type");
+          var descEl = row.querySelector(".field-desc");
+          var optEl = row.querySelector(".field-optional");
+          var defEl = row.querySelector(".field-default");
+          var nested = row.querySelector(".nested-fields");
+          rows.push({
+            name: nameEl ? nameEl.value : "",
+            type: typeEl ? typeEl.value : "",
+            description: descEl ? descEl.value : "",
+            optional: optEl ? optEl.checked : false,
+            "default": defEl ? defEl.value : "",
+            children: nested ? builderFieldSnapshot(nested) : [],
+          });
+        });
+        return rows;
+      }
+
+      function builderSignature() {
+        return JSON.stringify(builderFieldSnapshot(fieldList));
+      }
+
+      function markBuilderClean() {
+        cleanBuilderSignature = builderSignature();
+        forceBuilderDirty = false;
+      }
+
+      function markBuilderDirty() {
+        forceBuilderDirty = true;
+      }
+
+      function builderHasChanges() {
+        if (forceBuilderDirty) return true;
+        if (cleanBuilderSignature === null) return false;
+        return builderSignature() !== cleanBuilderSignature;
       }
 
       function rowSearchText(row) {
@@ -1551,6 +1595,7 @@
           refreshPreview();
           updateAdvancedStatus();
           saveBuilderState();
+          markBuilderDirty();
           switchTab("builder");
         });
       });
@@ -1618,6 +1663,7 @@
         }).then(function (r) {
           if (!r.ok) { r.json().then(function (e) { alert(window.t(e.detail)); }); return; }
           refreshPreview();
+          markBuilderClean();
           saveBuilderState();
           loadTemplateList();
         });
@@ -1632,7 +1678,7 @@
           if (!opts.silent) alert(window.t("Select a schema first."));
           return;
         }
-        if (fieldList.querySelector(".field-row") &&
+        if (builderHasChanges() &&
             !window.confirm(window.t("This will replace the current fields. Continue?"))) {
           if (sel) sel.value = opts.previousId || "";
           return;
@@ -1800,6 +1846,7 @@
         addField("names", "List[str]", "Full names of all people", false, "");
         addField("positions", "List[str]", "Positions in same order", false, "");
         builderModelName = "OfficialsList";
+        markBuilderClean();
       }
 
       function restoreManualCode(code) {
