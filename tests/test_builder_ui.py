@@ -35,7 +35,6 @@ def test_builder_core_elements_present():
         "tab-builder",
         "field-list",
         "add-field",
-        "model-name",
         "builder-error",
         "advanced-toggle",
         "advanced-panel",
@@ -149,9 +148,12 @@ def test_builder_generates_schema_code_from_collected_fields():
 # --- Block B: layout and hierarchy -----------------------------------------
 
 
-def test_builder_uses_schema_name_label():
+def test_builder_keeps_schema_name_translation_without_the_input():
     html = _html()
-    assert 'data-i18n="Schema Name"' in html
+    # The visible name input is gone: the schema class is derived from the
+    # saved schema's name, but the translation key stays for compatibility.
+    assert 'data-i18n="Schema Name"' not in html
+    assert 'id="model-name"' not in html
     assert 'data-i18n="Model Name"' not in html
 
 
@@ -695,19 +697,24 @@ def test_builder_header_is_compact_and_two_rows():
     html = _html()
     header = html[html.index('id="builder-sticky"') : html.index('id="builder-scroll"')]
     assert 'class="builder-header-row"' in header
-    assert 'id="model-name"' in header
+    assert 'id="model-name"' not in header
+    assert 'class="schema-picker"' in header
     assert 'id="template-select"' in header
     assert 'class="builder-tools"' in header
     assert 'id="field-filter"' in header
     assert "builder-tools-actions" in header
-    assert header.index('id="model-name"') < header.index('id="template-select"')
+    assert (
+        header.index('class="schema-picker"')
+        < header.index('id="template-select"')
+        < header.index('id="template-load"')
+        < header.index('class="templates-row"')
+    )
     assert header.index('id="field-filter"') < header.index("builder-tools-actions")
 
 
 def test_builder_header_labels_are_visually_hidden():
     html = _html()
     assert ".sr-only {" in html
-    assert 'class="sr-only"' in html
     assert 'class="saved-schemas-label sr-only"' in html
 
 
@@ -868,9 +875,70 @@ def test_builder_delete_button_is_solid_danger():
 
 
 def test_builder_saved_schemas_select_wide_enough():
-    block = _css_block(r"\.templates-row select")
+    block = _css_block(r"\.schema-picker select")
     assert "min-width: 260px" in block
-    assert "max-width: 384px" in block
+    assert "max-width: 340px" in block
+
+
+def test_builder_schema_picker_groups_select_and_load_on_the_left():
+    block = _css_block(r"\.schema-picker")
+    assert "display: flex" in block
+    assert "align-items: center" in block
+    tools = _css_block(r"\.templates-row")
+    assert "margin-left: auto" in tools
+
+
+def test_builder_schema_picker_stacks_at_narrow_widths():
+    html = _html()
+    start = html.index("@media (max-width: 719px)")
+    block = html[start : start + 500]
+    assert ".schema-picker {" in block
+    assert ".templates-row {" in block
+    assert "flex: 1 1 100%" in block
+    assert "margin-left: 0" in block
+
+
+def test_builder_js_derives_the_model_class_from_the_schema_name():
+    script = _builder_script()
+    assert "var builderModelName" in script
+    assert "modelNameInput" not in script
+    assert "function schemaNameToClassName(" in script
+    assert 'normalize("NFD")' in script
+    assert 'className = "Schema" + className' in script
+    assert 'return "ExtractedData"' in script
+
+
+def test_builder_selecting_a_schema_loads_and_confirms_replacement():
+    script = _builder_script()
+    assert "function loadSelectedTemplate(" in script
+    assert (
+        'document.getElementById("template-select").addEventListener("change"'
+        in script
+    )
+    assert "loadSelectedTemplate(" in script
+    assert (
+        'window.confirm(window.t("This will replace the current fields. Continue?"))'
+        in script
+    )
+    assert "sel.value = opts.previousId" in script
+    assert "schemaNameToClassName(result.schema.name)" in script
+
+
+def test_builder_save_derives_the_class_from_the_prompted_name():
+    script = _builder_script()
+    assert "var className = schemaNameToClassName(name.trim())" in script
+    assert "builderModelName = className" in script
+
+
+def test_builder_replace_confirmation_is_translated():
+    import json
+
+    i18n_dir = REPO_ROOT / "app" / "i18n"
+    en = json.loads((i18n_dir / "en.json").read_text(encoding="utf-8"))
+    es = json.loads((i18n_dir / "es.json").read_text(encoding="utf-8"))
+    key = "This will replace the current fields. Continue?"
+    assert en[key] == key
+    assert es[key] == "Se reemplazarán los campos actuales. ¿Continuar?"
 
 
 def test_builder_nested_rows_share_the_header_grid():
