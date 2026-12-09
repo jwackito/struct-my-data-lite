@@ -4,11 +4,13 @@
 Rediseñar la sección "Campos a extraer" para soportar esquemas grandes (20-50+ campos) y estructuras anidadas (`object` / `list of object`) en escritorio, eliminando el scroll infinito y mejorando la velocidad de carga manual.
 
 ## 1. Layout y Jerarquía General
-- **Diferenciación de términos:** Renombrar "Nombre del modelo" a "Nombre del esquema" para evitar confusión con el selector superior de "Modelo" (LLM).
+- **Sin input de nombre de esquema:** Se elimina el input `Nombre del esquema`. El nombre de la clase Pydantic se deriva automáticamente del nombre visible del esquema guardado (sanitizado a PascalCase, sin diacríticos, con prefijo `Schema` si empieza con dígito y fallback `ExtractedData`). Se recalcula al guardar y al cargar; el import desde `Avanzado` respeta el `model_name` del código hasta el próximo guardado o carga.
 - **Sticky Header del Constructor:** Agrupar en una barra superior fija dentro del panel:
-  - Input `Nombre del esquema` + Selector de `Esquemas guardados` con acciones inline (`Cargar`, `Guardar`, `Exportar`, `Importar .py`, `Eliminar`).
+  - A la izquierda, el grupo `Esquemas guardados`: selector + botón `Cargar`, uno al lado del otro.
+  - A la derecha, las acciones inline (`Guardar`, `Copiar`, `Exportar`, `Importar .py`, `Eliminar`).
+  - Al elegir un esquema en el selector, sus campos se cargan automáticamente en la lista. Si ya hay campos, se pide confirmación nativa antes de reemplazarlos y, al cancelar, el selector vuelve al valor anterior.
   - Jerarquía de acciones: `Cargar` es el botón primario (azul sólido) y `Eliminar` el destructivo (rojo sólido con ícono blanco); el resto son secundarios outlined.
-  - El selector de esquemas guardados necesita `min-width: 260px` (hasta `max-width: 384px`) para no recortar el placeholder ni los nombres.
+  - El selector de esquemas guardados necesita `min-width: 260px` (hasta `max-width: 340px`) para no recortar el placeholder ni los nombres y mantener la fila en una sola línea en escritorio.
   - Barra de herramientas secundaria: Input de búsqueda (`Filtrar campos...`), contador total de campos (incluyendo anidados), y botones `Colapsar todo` / `Expandir todo`.
 - **Contenedor de scroll interno:** La lista/árbol de campos debe vivir en un área con `max-height: 55vh` y `overflow-y: auto`, con encabezados de columna fijos (`sticky top-0`).
 - **Footer fijo:** Mantener el acordeón `Avanzado` y el botón primario `Extraer` siempre visibles por debajo del contenedor scrolleable. El panel `Avanzado` vive **fuera** de la tarjeta del constructor.
