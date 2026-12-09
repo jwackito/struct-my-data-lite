@@ -930,6 +930,43 @@ def test_builder_save_derives_the_class_from_the_prompted_name():
     assert "builderModelName = className" in script
 
 
+def test_builder_confirms_replacement_only_when_fields_changed():
+    script = _builder_script()
+    assert "var cleanBuilderSignature = null" in script
+    assert "var forceBuilderDirty = false" in script
+    assert "function builderFieldSnapshot(" in script
+    assert "function builderSignature(" in script
+    assert "function markBuilderClean(" in script
+    assert "function markBuilderDirty(" in script
+    assert "function builderHasChanges(" in script
+    assert "if (builderHasChanges() &&" in script
+    assert 'fieldList.querySelector(".field-row") &&' not in script
+
+    snapshot = script[script.index("function builderFieldSnapshot(") :]
+    snapshot = snapshot[: snapshot.index("function builderSignature(")]
+    assert 'name: nameEl ? nameEl.value : ""' in snapshot
+    assert "children: nested ? builderFieldSnapshot(nested) : []" in snapshot
+
+
+def test_builder_resets_the_change_baseline_after_loads_and_saves():
+    script = _builder_script()
+    populate = script[script.index("function populateBuilder(") :]
+    populate = populate[: populate.index("function toggleEmptyState(")]
+    assert "markBuilderClean();" in populate
+
+    seed = script[script.index("function seedDefaultBuilder(") :]
+    seed = seed[: seed.index("function restoreManualCode(")]
+    assert "markBuilderClean();" in seed
+
+    save = script[script.index('document.getElementById("template-save")') :]
+    save = save[: save.index('document.getElementById("template-copy")')]
+    assert "markBuilderClean();" in save
+
+    imported = script[script.index('document.getElementById("code-to-builder")') :]
+    imported = imported[: imported.index('document.getElementById("template-save")')]
+    assert "markBuilderDirty();" in imported
+
+
 def test_builder_replace_confirmation_is_translated():
     import json
 
