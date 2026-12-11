@@ -47,6 +47,7 @@ from app.queue import QueueFull, get_backend
 from app.quotas import enforce_job_quota, enforce_vision_batch, plan_max_batch_size
 from app.ratelimit import apply_rate_limit, bucket_for, make_limiters
 from app.saas import install
+from app.schema_codegen import build_code, sanitize_model_name
 from app.schema_parser import parse_schema
 from app.schema_sandbox import validate_schema
 from app.storage import sanitize_filename, save_file
@@ -1627,6 +1628,70 @@ async def parse_schema_endpoint(body: dict = Body(...), user: User = Depends(get
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     return result
+
+
+@app.post("/schemas/to-code")
+@app.post("/api/schemas/to-code")
+async def schema_to_code(body: dict = Body(...), user: User = Depends(get_current_user)):
+    fields = body.get("fields")
+    if not isinstance(fields, list):
+        raise HTTPException(status_code=422, detail=t_req("fields is required"))
+    model_name = sanitize_model_name(body.get("model_name") or "")
+    try:
+        code = build_code(model_name, fields)
+        validate_schema(code)
+    except (SyntaxError, ValueError, KeyError, TypeError) as e:
+        raise HTTPException(
+            status_code=422,
+            detail=t_req("Invalid schema fields: {error}", error=e),
+        )
+    return {"model_name": model_name, "code": code}
+
+
+@app.post("/schemas/from-code")
+@app.post("/api/schemas/from-code")
+async def schema_from_code(body: dict = Body(...), user: User = Depends(get_current_user)):
+    code = (body.get("pydantic_schema") or "").strip()
+    if not code:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": t_req("Empty schema")},
+        )
+    try:
+        validate_schema(code)
+        return parse_schema(code, strict=True)
+    except SyntaxError as e:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": t_req("Invalid Python syntax: {error}", error=e),
+                "line": e.lineno,
+                "column": e.offset,
+            },
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": str(e)},
+        )
+
+
+@app.post("/schemas/validate")
+@app.post("/api/schemas/validate")
+async def schema_validate(body: dict = Body(...), user: User = Depends(get_current_user)):
+    code = (body.get("pydantic_schema") or "").strip()
+    if not code:
+        return {"valid": False, "errors": [{"message": t_req("Empty schema")}]}
+    try:
+        validate_schema(code)
+        return {"valid": True, "errors": []}
+    except SyntaxError as e:
+        return {
+            "valid": False,
+            "errors": [{"message": str(e), "line": e.lineno, "column": e.offset}],
+        }
+    except ValueError as e:
+        return {"valid": False, "errors": [{"message": str(e)}]}
 
 
 @app.post("/schemas/import")

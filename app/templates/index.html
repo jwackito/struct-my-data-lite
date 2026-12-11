@@ -2008,14 +2008,23 @@
       document.getElementById("code-to-builder").addEventListener("click", function () {
         var code = textarea.value.trim();
         if (!code) return;
-        fetch("/schemas/parse", {
+        fetch("/api/schemas/from-code", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pydantic_schema: code }),
         }).then(function (r) {
           if (!r.ok) {
             r.json().then(function (e) {
-              var message = window.t(e.detail) || window.t("Parse failed");
+              var detail = e.detail;
+              var message;
+              if (detail && typeof detail === "object") {
+                message = detail.message || window.t("Parse failed");
+                if (detail.line) {
+                  message = window.t("Line {line}: {message}", { line: detail.line, message: message });
+                }
+              } else {
+                message = window.t(detail) || window.t("Parse failed");
+              }
               showBuilderError(message);
               if (STUDIO) showStudioFeedback(message, true);
             });

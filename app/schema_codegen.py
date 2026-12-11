@@ -1,4 +1,19 @@
+import re
+import unicodedata
+
 NESTED_TYPES = ("Object", "List[Object]")
+
+
+def sanitize_model_name(name: str) -> str:
+    text = unicodedata.normalize("NFD", str(name or ""))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    words = re.split(r"[^A-Za-z0-9]+", text)
+    class_name = "".join(w[:1].upper() + w[1:] for w in words if w)
+    if not class_name:
+        return "EsquemaExtraccion"
+    if class_name[0].isdigit():
+        class_name = "Schema" + class_name
+    return class_name
 
 
 def _escape(s: str) -> str:
