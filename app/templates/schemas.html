@@ -224,6 +224,10 @@
       }
 
       function showStatus(message, isError) {
+        if (window.SMDUI) {
+          window.SMDUI.toast(message, { error: isError });
+          return;
+        }
         if (statusTimer) clearTimeout(statusTimer);
         statusEl.textContent = message;
         statusEl.className = isError ? "schema-status error" : "schema-status";
@@ -328,40 +332,60 @@
 
       function duplicateSchema(id, name) {
         var proposed = name + "_copia";
-        var chosen = window.prompt(window.t("Name for the copy:"), proposed);
-        if (chosen == null) return;
-        chosen = chosen.trim();
-        if (!chosen) return;
-        fetch("/api/schemas/" + encodeURIComponent(id) + "/duplicate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: chosen }),
-        }).then(function (r) {
-          if (!r.ok) {
-            return r.json().then(function (e) {
-              showStatus(window.t(e.detail) || window.t("Could not duplicate schema."), true);
+        var ask = window.SMDUI
+          ? window.SMDUI.prompt({
+              title: window.t("Duplicate"),
+              label: window.t("Name for the copy:"),
+              value: proposed,
+              confirmLabel: window.t("Duplicate"),
+            })
+          : Promise.resolve(window.prompt(window.t("Name for the copy:"), proposed));
+        ask.then(function (chosen) {
+          if (chosen == null) return;
+          chosen = String(chosen).trim();
+          if (!chosen) return;
+          fetch("/api/schemas/" + encodeURIComponent(id) + "/duplicate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: chosen }),
+          }).then(function (r) {
+            if (!r.ok) {
+              return r.json().then(function (e) {
+                showStatus(window.t(e.detail) || window.t("Could not duplicate schema."), true);
+              });
+            }
+            return r.json().then(function (data) {
+              showStatus(window.t("Schema duplicated: {name}", { name: data.name }));
+              load();
             });
-          }
-          return r.json().then(function (data) {
-            showStatus(window.t("Schema duplicated: {name}", { name: data.name }));
-            load();
+          }).catch(function () {
+            showStatus(window.t("Could not duplicate schema."), true);
           });
-        }).catch(function () {
-          showStatus(window.t("Could not duplicate schema."), true);
         });
       }
 
       function deleteSchema(id, name) {
-        if (!window.confirm(window.t("Delete schema {name}? This cannot be undone.", { name: name }))) return;
-        fetch("/api/schemas/" + encodeURIComponent(id), { method: "DELETE" }).then(function (r) {
-          if (!r.ok) {
+        var message = window.t("Delete schema {name}? This cannot be undone.", { name: name });
+        var ask = window.SMDUI
+          ? window.SMDUI.confirm({
+              title: window.t("Delete"),
+              message: message,
+              confirmLabel: window.t("Delete"),
+              danger: true,
+            })
+          : Promise.resolve(window.confirm(message));
+        ask.then(function (ok) {
+          if (!ok) return;
+          fetch("/api/schemas/" + encodeURIComponent(id), { method: "DELETE" }).then(function (r) {
+            if (!r.ok) {
+              showStatus(window.t("Could not delete schema."), true);
+              return;
+            }
+            showStatus(window.t("Schema deleted."));
+            load();
+          }).catch(function () {
             showStatus(window.t("Could not delete schema."), true);
-            return;
-          }
-          showStatus(window.t("Schema deleted."));
-          load();
-        }).catch(function () {
-          showStatus(window.t("Could not delete schema."), true);
+          });
         });
       }
 
