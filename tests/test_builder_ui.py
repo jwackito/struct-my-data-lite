@@ -542,7 +542,7 @@ def test_builder_persists_schema_string_instead_of_field_tree():
 def test_builder_restores_from_schema_string_through_parse():
     script = _builder_script()
     start = script.index("function restoreBuilderState(")
-    end = script.index("\n      restoreBuilderState();", start)
+    end = script.index("\n      initSortable(fieldList);", start)
     restore = script[start:end]
     assert 'fetch("/schemas/parse"' in restore
     assert "populateBuilder(data.model_name, data.fields)" in restore
@@ -552,7 +552,7 @@ def test_builder_restores_from_schema_string_through_parse():
 def test_builder_restore_falls_back_to_manual_code():
     script = _builder_script()
     start = script.index("function restoreBuilderState(")
-    end = script.index("restoreBuilderState();", start)
+    end = script.index("\n      initSortable(fieldList);", start)
     restore = script[start:end]
     assert "restoreManualCode(saved)" in restore
 
@@ -575,10 +575,19 @@ def test_builder_debounces_saves_while_editing():
 def test_builder_seeds_defaults_only_without_saved_schema():
     script = _builder_script()
     start = script.index("function restoreBuilderState(")
-    end = script.index("\n      restoreBuilderState();", start)
+    end = script.index("\n      initSortable(fieldList);", start)
     restore = script[start:end]
     guard = restore.index("if (!saved) {")
     assert "seedDefaultBuilder();" in restore[guard:]
+
+
+def test_builder_supports_schema_deep_links_and_new_schema_mode():
+    script = _builder_script()
+    assert "function applyInitialQuery(" in script
+    assert 'params.get("schema")' in script
+    assert 'params.get("new") === "1"' in script
+    assert "restoreBuilderState().then(loadTemplateList).then(applyInitialQuery)" in script
+    assert 'href="/?schema=' in _html() or "window.location.search" in script
 
 
 # --- Block G1: SortableJS --------------------------------------------------
