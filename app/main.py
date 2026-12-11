@@ -287,6 +287,11 @@ async def app_css():
     return FileResponse("app/static/app.css", media_type="text/css")
 
 
+@app.get("/ui.js")
+async def ui_js():
+    return FileResponse("app/static/ui.js", media_type="application/javascript")
+
+
 @app.get("/vendor/sortable.min.js")
 async def vendor_sortable():
     return FileResponse(

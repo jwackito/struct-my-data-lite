@@ -308,10 +308,18 @@
       font-family: "SF Mono", "Fira Code", "Fira Mono", monospace;
       padding-left: calc(0.5rem + 0.75rem * var(--depth, 0));
     }
-    .field-row .field-name-invalid {
+    .field-row .field-name-invalid,
+    .field-row .field-name-duplicate {
       border-color: #ef4444;
       background: #fef2f2;
     }
+    .builder-validation {
+      color: #dc2626;
+      font-size: 0.75rem;
+      flex: 1 1 100%;
+    }
+    [data-theme="dark"] .builder-validation { color: #fca5a5; }
+    [data-theme="dark"] .field-row .field-name-duplicate { background: #3b1a1a; }
     .field-row .filter-hit {
       background: #fef3c7;
       border-color: #f59e0b;
@@ -772,7 +780,7 @@
       letter-spacing: 0.05em;
       color: #64748b;
     }
-    .field-header .fh-opt { text-align: center; }
+    .field-header .fh-opt { text-align: center; white-space: nowrap; }
     .field-header span {
       white-space: normal;
       line-height: 1.15;
@@ -947,7 +955,7 @@
       <div id="studio-feedback" class="studio-feedback" role="status" aria-live="polite" hidden></div>
   {% else %}
     <h1>Struct My Data</h1>
-    <form class="extract-form" hx-post="/ui/batch-extract" hx-target="#result" enctype="multipart/form-data">
+    <form class="extract-form" hx-post="/ui/batch-extract" hx-target="#result" enctype="multipart/form-data" novalidate>
       <div class="extract-card extract-documents">
         <h2 data-i18n="Documents">Documents</h2>
         <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Drop your files here or click to choose" data-i18n-aria-label="Drop your files here or click to choose">
@@ -1011,6 +1019,7 @@
                   <button type="button" id="collapse-all" class="btn-ghost" data-i18n="Collapse all">Collapse all</button>
                   <button type="button" id="expand-all" class="btn-ghost" data-i18n="Expand all">Expand all</button>
                 </div>
+                <span id="builder-validation" class="builder-validation" role="status" aria-live="polite" hidden></span>
               </div>
             </div>
             <div class="builder-scroll" id="builder-scroll">
@@ -1160,11 +1169,60 @@
 
       function validateFieldName(input) {
         var val = input.value.trim();
-        if (val && !FIELD_NAME_RE.test(val)) {
+        var invalid = !val || !FIELD_NAME_RE.test(val);
+        if (invalid && (input.dataset.touched === "1" || val)) {
           input.classList.add("field-name-invalid");
+          input.setAttribute("aria-invalid", "true");
+          input.title = window.t("Invalid name (use snake_case)");
         } else {
           input.classList.remove("field-name-invalid");
+          input.setAttribute("aria-invalid", "false");
+          input.title = "";
         }
+      }
+
+      function builderHasInvalidFields() {
+        var names = fieldList.querySelectorAll(".field-name");
+        if (!names.length) return true;
+        var seen = {};
+        for (var i = 0; i < names.length; i++) {
+          var val = names[i].value.trim();
+          if (!val || !FIELD_NAME_RE.test(val)) return true;
+          if (seen[val]) return true;
+          seen[val] = true;
+        }
+        return false;
+      }
+
+      function updateBuilderValidationState() {
+        var names = fieldList.querySelectorAll(".field-name");
+        var counts = {};
+        names.forEach(function (input) {
+          var val = input.value.trim();
+          if (val) counts[val] = (counts[val] || 0) + 1;
+        });
+        names.forEach(function (input) {
+          var val = input.value.trim();
+          input.classList.toggle("field-name-duplicate", !!val && counts[val] > 1);
+        });
+
+        var invalid = !manualCode && builderHasInvalidFields();
+        var message = "";
+        if (invalid) {
+          message = names.length
+            ? window.t("There are invalid field names.")
+            : window.t("Add at least one field before saving.");
+        }
+        var validation = document.getElementById("builder-validation");
+        if (validation) {
+          validation.textContent = message;
+          validation.hidden = !invalid;
+        }
+        ["studio-save", "template-save"].forEach(function (id) {
+          var btn = document.getElementById(id);
+          if (btn) btn.disabled = invalid;
+        });
+        if (!STUDIO) updateExtractState();
       }
 
       function initSortable(container) {
@@ -1288,6 +1346,7 @@
         container.insertBefore(newRow, row.nextSibling);
         toggleEmptyState(container);
         updateFieldCount();
+        updateBuilderValidationState();
         if (filterInput && filterInput.value.trim()) applyFieldFilter();
         maybeRefreshPreview();
         newRow.querySelector(".field-name").focus();
@@ -1309,8 +1368,12 @@
         nameInput.className = "field-name";
         nameInput.placeholder = "field_name";
         nameInput.value = name || "";
+        nameInput.required = true;
+        nameInput.pattern = "[a-zA-Z_][a-zA-Z0-9_]*";
         nameInput.addEventListener("input", function () {
+          this.dataset.touched = "1";
           validateFieldName(this);
+          updateBuilderValidationState();
           updateNestedAddLabel(row);
         });
 
@@ -1460,6 +1523,7 @@
           row.remove();
           toggleEmptyState(parent);
           updateFieldCount();
+          updateBuilderValidationState();
           scheduleBuilderSave();
           maybeRefreshPreview();
         });
@@ -1481,6 +1545,7 @@
         }
         toggleEmptyState(container);
         updateFieldCount();
+        updateBuilderValidationState();
         return row;
       }
 
@@ -1510,6 +1575,7 @@
         applyFieldFilter();
         maybeRefreshPreview();
         if (!STUDIO) renderSchemaPreview();
+        updateBuilderValidationState();
         markBuilderClean();
       }
 
@@ -1694,10 +1760,16 @@
       }
 
       function updateFieldCount() {
-        if (!fieldCount) return;
-        fieldCount.textContent = String(
-          fieldList.querySelectorAll(".field-row").length
-        );
+        var count = fieldList.querySelectorAll(".field-row").length;
+        if (fieldCount) fieldCount.textContent = String(count);
+        if (filterInput) {
+          var showFilter = count >= 4;
+          filterInput.style.display = showFilter ? "" : "none";
+          if (!showFilter && filterInput.value) {
+            filterInput.value = "";
+            applyFieldFilter();
+          }
+        }
       }
 
       function setAllNested(expanded) {
@@ -1746,6 +1818,7 @@
         refreshSelectPlaceholder("model-select", "Select a model...");
         refreshSelectPlaceholder("template-select", "Select a saved schema...");
         updateAdvancedStatus();
+        updateBuilderValidationState();
       }
 
       document.addEventListener("i18n:changed", refreshBuilderI18n);
@@ -1993,6 +2066,7 @@
         if (STUDIO) {
           studioCodeDirty = true;
           updateStudioBadge();
+          updateBuilderValidationState();
         }
         updateAdvancedStatus();
         scheduleBuilderSave();
@@ -2484,8 +2558,17 @@
         document.addEventListener("change", updateStudioBadge);
         if (backLink) {
           backLink.addEventListener("click", function (evt) {
-            if (studioHasChanges() && !window.confirm(window.t("Unsaved changes. Leave anyway?"))) {
-              evt.preventDefault();
+            if (!studioHasChanges()) return;
+            evt.preventDefault();
+            var goBack = function () { window.location.href = backLink.getAttribute("href"); };
+            if (window.SMDUI) {
+              window.SMDUI.confirm({
+                title: window.t("Unsaved changes"),
+                message: window.t("Unsaved changes. Leave anyway?"),
+                confirmLabel: window.t("Leave"),
+              }).then(function (ok) { if (ok) goBack(); });
+            } else if (window.confirm(window.t("Unsaved changes. Leave anyway?"))) {
+              goBack();
             }
           });
         }
@@ -2537,6 +2620,12 @@
         if (!name) {
           showStudioFeedback(window.t("Name is required"), true);
           if (nameInput) nameInput.focus();
+          return;
+        }
+        if (!manualCode && builderHasInvalidFields()) {
+          showStudioFeedback(window.t("Fix invalid field names before saving."), true);
+          updateBuilderValidationState();
+          switchTab("builder");
           return;
         }
         var code;
@@ -2591,7 +2680,8 @@
               updateAdvancedStatus();
               updateStudioBadge();
             }
-            showStudioFeedback(window.t("Schema saved"));
+            if (window.SMDUI) window.SMDUI.toast(window.t("Schema saved"));
+            else showStudioFeedback(window.t("Schema saved"));
           });
         }).catch(function () {
           showStudioFeedback(window.t("Could not save schema."), true);
@@ -2604,39 +2694,59 @@
           return;
         }
         var proposed = studioSchema.name + "_copia";
-        var chosen = window.prompt(window.t("Name for the copy:"), proposed);
-        if (chosen == null) return;
-        chosen = chosen.trim();
-        if (!chosen) return;
-        fetch("/api/schemas/" + studioSchema.id + "/duplicate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: chosen }),
-        }).then(function (r) {
-          if (!r.ok) {
-            return r.json().then(function (e) {
-              showStudioFeedback(window.t(e.detail) || window.t("Could not duplicate schema."), true);
+        var ask = window.SMDUI
+          ? window.SMDUI.prompt({
+              title: window.t("Duplicate"),
+              label: window.t("Name for the copy:"),
+              value: proposed,
+              confirmLabel: window.t("Duplicate"),
+            })
+          : Promise.resolve(window.prompt(window.t("Name for the copy:"), proposed));
+        ask.then(function (chosen) {
+          if (chosen == null) return;
+          chosen = String(chosen).trim();
+          if (!chosen) return;
+          fetch("/api/schemas/" + studioSchema.id + "/duplicate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: chosen }),
+          }).then(function (r) {
+            if (!r.ok) {
+              return r.json().then(function (e) {
+                showStudioFeedback(window.t(e.detail) || window.t("Could not duplicate schema."), true);
+              });
+            }
+            return r.json().then(function (data) {
+              window.location.href = "/ui/schemas/" + data.id;
             });
-          }
-          return r.json().then(function (data) {
-            window.location.href = "/ui/schemas/" + data.id;
+          }).catch(function () {
+            showStudioFeedback(window.t("Could not duplicate schema."), true);
           });
-        }).catch(function () {
-          showStudioFeedback(window.t("Could not duplicate schema."), true);
         });
       }
 
       function deleteStudioSchema() {
         if (!studioSchema) return;
-        if (!window.confirm(window.t("Delete schema {name}? This cannot be undone.", { name: studioSchema.name }))) return;
-        fetch("/api/schemas/" + studioSchema.id, { method: "DELETE" }).then(function (r) {
-          if (!r.ok) {
+        var message = window.t("Delete schema {name}? This cannot be undone.", { name: studioSchema.name });
+        var ask = window.SMDUI
+          ? window.SMDUI.confirm({
+              title: window.t("Delete"),
+              message: message,
+              confirmLabel: window.t("Delete"),
+              danger: true,
+            })
+          : Promise.resolve(window.confirm(message));
+        ask.then(function (ok) {
+          if (!ok) return;
+          fetch("/api/schemas/" + studioSchema.id, { method: "DELETE" }).then(function (r) {
+            if (!r.ok) {
+              showStudioFeedback(window.t("Could not delete schema."), true);
+              return;
+            }
+            window.location.href = "/ui/schemas";
+          }).catch(function () {
             showStudioFeedback(window.t("Could not delete schema."), true);
-            return;
-          }
-          window.location.href = "/ui/schemas";
-        }).catch(function () {
-          showStudioFeedback(window.t("Could not delete schema."), true);
+          });
         });
       }
 
@@ -2782,6 +2892,7 @@
         if (!hasFiles) reason = window.t("Add at least one document");
         else if (oversized) reason = window.t("File is too large (max 10 MB).");
         else if (!hasSchema) reason = window.t("Choose a schema");
+        else if (builderHasInvalidFields()) reason = window.t("Fix invalid field names before extracting.");
         submit.disabled = !!reason;
         if (hint) hint.textContent = reason;
         updateModelMeta();
