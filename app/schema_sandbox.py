@@ -82,6 +82,10 @@ def _validate_import(node: ast.AST) -> None:
         _check_identifier(alias.name)
 
 
+def _is_none_constant(node: ast.AST) -> bool:
+    return isinstance(node, ast.Constant) and node.value is None
+
+
 def _validate_type_expr(node: ast.AST) -> None:
     if isinstance(node, ast.Name):
         _check_identifier(node.id)
@@ -93,6 +97,17 @@ def _validate_type_expr(node: ast.AST) -> None:
     if isinstance(node, ast.Subscript):
         _validate_type_expr(node.value)
         _validate_type_expr(node.slice)
+        return
+    if isinstance(node, ast.BinOp):
+        if not isinstance(node.op, ast.BitOr):
+            raise ValueError("Only union with None is allowed")
+        left_none = _is_none_constant(node.left)
+        right_none = _is_none_constant(node.right)
+        if left_none and right_none:
+            raise ValueError("Union of None with None is not allowed")
+        if left_none == right_none:
+            raise ValueError("Only union with None is allowed")
+        _validate_type_expr(node.right if left_none else node.left)
         return
     if isinstance(node, ast.Tuple):
         for elt in node.elts:

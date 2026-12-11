@@ -26,7 +26,7 @@ TYPE_MAP = {
 }
 
 
-def parse_schema(code: str) -> dict[str, Any]:
+def parse_schema(code: str, strict: bool = False) -> dict[str, Any]:
     tree = ast.parse(code)
     classes = _collect_base_model_classes(tree)
     if not classes:
@@ -35,7 +35,7 @@ def parse_schema(code: str) -> dict[str, Any]:
     root_cls = _find_root_class(classes)
     class_map = {c.name: c for c in classes}
 
-    fields = _parse_class_fields(root_cls, class_map)
+    fields = _parse_class_fields(root_cls, class_map, strict=strict)
     return {"model_name": root_cls.name, "fields": fields}
 
 
@@ -104,23 +104,35 @@ def _get_name(node: ast.AST) -> str:
     return ""
 
 
-def _parse_class_fields(cls: ast.ClassDef, class_map: dict[str, ast.ClassDef]) -> list[dict]:
+def _parse_class_fields(
+    cls: ast.ClassDef,
+    class_map: dict[str, ast.ClassDef],
+    strict: bool = False,
+) -> list[dict]:
     fields = []
     for node in cls.body:
         if not isinstance(node, ast.AnnAssign):
             continue
         if not isinstance(node.target, ast.Name):
             continue
-        field = _parse_field(node, class_map)
+        field = _parse_field(node, class_map, strict=strict)
         if field:
             fields.append(field)
     return fields
 
 
-def _parse_field(node: ast.AnnAssign, class_map: dict[str, ast.ClassDef]) -> dict | None:
+def _parse_field(
+    node: ast.AnnAssign,
+    class_map: dict[str, ast.ClassDef],
+    strict: bool = False,
+) -> dict | None:
     name = node.target.id
-    builder_type, children, optional = _resolve_type(node.annotation, class_map)
+    builder_type, children, optional = _resolve_type(
+        node.annotation, class_map, strict=strict
+    )
     if builder_type is None:
+        if strict:
+            raise ValueError(f"Unsupported type for field '{name}'")
         return None
 
     description, default = _extract_description_and_default(node.value, builder_type)
@@ -136,16 +148,47 @@ def _parse_field(node: ast.AnnAssign, class_map: dict[str, ast.ClassDef]) -> dic
     return result
 
 
-def _resolve_type(annotation: ast.AST | None, class_map: dict[str, ast.ClassDef]) -> tuple[str | None, list | None, bool]:
+def _normalize_annotation(ann_str: str) -> str:
+    if ann_str.startswith("typing."):
+        ann_str = ann_str[len("typing.") :]
+    if ann_str.startswith("list[") and ann_str.endswith("]"):
+        ann_str = "List[" + ann_str[5:]
+    return ann_str
+
+
+def _strip_optional(ann_str: str, strict: bool = False) -> tuple[str, bool]:
+    optional = False
+    while True:
+        ann_str = _normalize_annotation(ann_str)
+        if ann_str.startswith("Optional[") and ann_str.endswith("]"):
+            optional = True
+            ann_str = ann_str[9:-1]
+            continue
+        if "|" in ann_str:
+            parts = [p.strip() for p in ann_str.split("|")]
+            non_none = [p for p in parts if p != "None"]
+            has_none = len(non_none) != len(parts)
+            if has_none and len(non_none) == 1:
+                optional = True
+                ann_str = non_none[0]
+                continue
+            if strict:
+                raise ValueError("Only union with None is allowed")
+        break
+    return ann_str, optional
+
+
+def _resolve_type(
+    annotation: ast.AST | None,
+    class_map: dict[str, ast.ClassDef],
+    strict: bool = False,
+) -> tuple[str | None, list | None, bool]:
     if annotation is None:
         return "str", None, False
 
     ann_str = _ast_to_type_str(annotation)
-
-    optional = False
-    if ann_str.startswith("Optional[") and ann_str.endswith("]"):
-        optional = True
-        ann_str = ann_str[9:-1]
+    ann_str, optional = _strip_optional(ann_str, strict=strict)
+    ann_str = _normalize_annotation(ann_str)
 
     if ann_str in SIMPLE_TYPES:
         return ann_str, None, optional
@@ -153,20 +196,26 @@ def _resolve_type(annotation: ast.AST | None, class_map: dict[str, ast.ClassDef]
     if ann_str in LIST_SIMPLE_TYPES:
         return ann_str, None, optional
 
-    if ann_str == "Any" or ann_str == "dict" or ann_str == "Dict":
+    if ann_str in ("Any", "dict", "Dict"):
+        if strict:
+            return None, None, optional
         return "str", None, optional
 
-    if ann_str.startswith("List["):
+    if ann_str.startswith("List[") and ann_str.endswith("]"):
         inner = ann_str[5:-1]
         if inner in class_map:
-            children = _parse_class_fields(class_map[inner], class_map)
+            children = _parse_class_fields(class_map[inner], class_map, strict=strict)
             return "List[Object]", children, optional
+        if strict:
+            return None, None, optional
         return "List[str]", None, optional
 
     if ann_str in class_map:
-        children = _parse_class_fields(class_map[ann_str], class_map)
+        children = _parse_class_fields(class_map[ann_str], class_map, strict=strict)
         return "Object", children, optional
 
+    if strict:
+        return None, None, optional
     return "str", None, optional
 
 
@@ -213,4 +262,6 @@ def _ast_to_type_str(node: ast.AST) -> str:
         return str(node.value)
     if isinstance(node, ast.Tuple):
         return ", ".join(_ast_to_type_str(e) for e in node.elts)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return f"{_ast_to_type_str(node.left)} | {_ast_to_type_str(node.right)}"
     return ""
