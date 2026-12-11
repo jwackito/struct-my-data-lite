@@ -659,7 +659,7 @@
         <button type="button" class="tab" data-tab="history" hx-get="/ui/jobs" hx-target="#tab-history" hx-trigger="click once" data-i18n="History">History</button>
       </div>
       <div class="tab-panel active" id="tab-builder">
-        <div class="builder">
+        <div class="builder" id="builder">
           <p class="builder-help" data-i18n="Describe the data you want to extract. Add one row per field.">Describe the data you want to extract. Add one row per field.</p>
           <div class="builder-card">
             <div class="builder-card-header" id="builder-sticky">
@@ -1601,7 +1601,7 @@
       });
 
       function loadTemplateList() {
-        Promise.all([
+        return Promise.all([
           fetch("/schemas").then(function (r) { return r.json(); }),
           fetch("/schemas/shared").then(function (r) { return r.ok ? r.json() : []; }),
         ]).then(function (res) {
@@ -1632,6 +1632,43 @@
             sel.appendChild(g2);
           }
         });
+      }
+
+      function applyInitialQuery() {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get("new") === "1") {
+          fieldList.querySelectorAll(".field-row").forEach(function (r) { r.remove(); });
+          toggleEmptyState(fieldList);
+          updateFieldCount();
+          applyFieldFilter();
+          builderModelName = "ExtractedData";
+          manualCode = false;
+          textarea.value = "";
+          hideBuilderError();
+          updateAdvancedStatus();
+          refreshPreview();
+          markBuilderClean();
+          saveBuilderState();
+          var addBtn = document.getElementById("add-field");
+          if (addBtn) addBtn.focus();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+          }
+          return;
+        }
+        var id = params.get("schema");
+        if (!id) return;
+        var sel = document.getElementById("template-select");
+        var found = false;
+        for (var i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === id) { found = true; break; }
+        }
+        if (!found) return;
+        sel.value = id;
+        loadSelectedTemplate(id, { previousId: "", silent: true });
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+        }
       }
 
       function getSelectedTemplateId() {
@@ -1860,9 +1897,9 @@
         var saved = sessionStorage.getItem(BUILDER_STATE_KEY);
         if (!saved) {
           seedDefaultBuilder();
-          return;
+          return Promise.resolve();
         }
-        fetch("/schemas/parse", {
+        return fetch("/schemas/parse", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pydantic_schema: saved }),
@@ -1885,11 +1922,10 @@
           });
       }
 
-      restoreBuilderState();
       initSortable(fieldList);
       window.addEventListener("beforeunload", saveBuilderState);
       updateAdvancedStatus();
-      loadTemplateList();
+      restoreBuilderState().then(loadTemplateList).then(applyInitialQuery);
       loadModels();
 
       var form = document.querySelector('form');
