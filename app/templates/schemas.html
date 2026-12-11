@@ -193,7 +193,7 @@
       </div>
       <div class="library-actions">
         <input type="search" id="schema-search" placeholder="Search schemas..." data-i18n-ph="Search schemas..." aria-label="Search schemas">
-        <a class="btn-primary" href="/?new=1#builder" data-i18n="New schema">New schema</a>
+        <a class="btn-primary" href="/ui/schemas/new" data-i18n="New schema">New schema</a>
       </div>
     </div>
     <div id="schema-status" class="schema-status" role="status" aria-live="polite" hidden></div>
@@ -251,7 +251,7 @@
         }
         emptyEl.innerHTML =
           "<p>" + esc(window.t("No schemas yet. Create one to reuse it in your extractions.")) + "</p>" +
-          '<a href="/?new=1#builder">' + esc(window.t("Create your first schema")) + "</a>";
+          '<a href="/ui/schemas/new">' + esc(window.t("Create your first schema")) + "</a>";
       }
 
       function cardHtml(schema, isShared) {
@@ -268,7 +268,7 @@
           '<a class="use" href="/?schema=' + encodeURIComponent(schema.id) + '#builder">' + esc(window.t("Use")) + "</a>";
         if (!isShared) {
           actions +=
-            '<a href="/?schema=' + encodeURIComponent(schema.id) + '#builder">' + esc(window.t("Edit")) + "</a>" +
+            '<a href="/ui/schemas/' + encodeURIComponent(schema.id) + '">' + esc(window.t("Edit")) + "</a>" +
             '<button type="button" data-action="duplicate" data-id="' + esc(schema.id) + '" data-name="' + esc(schema.name) + '">' + esc(window.t("Duplicate")) + "</button>" +
             '<a href="/api/schemas/' + encodeURIComponent(schema.id) + '/export" target="_blank" rel="noopener">' + esc(window.t("Export .py")) + "</a>" +
             '<button type="button" class="danger" data-action="delete" data-id="' + esc(schema.id) + '" data-name="' + esc(schema.name) + '">' + esc(window.t("Delete")) + "</button>";
