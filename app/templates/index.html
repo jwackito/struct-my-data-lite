@@ -100,6 +100,103 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
+    .studio-page { max-width: 1000px; margin: 0 auto; }
+    .studio-topbar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .studio-back {
+      color: #2563eb;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .studio-back:hover { text-decoration: underline; }
+    .studio-name {
+      flex: 1 1 260px;
+      min-width: 180px;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .studio-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .studio-badge.saved { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .studio-badge.dirty { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .studio-use {
+      color: #2563eb;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .studio-use:hover { text-decoration: underline; }
+    .studio-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+    .studio-actions button,
+    .studio-actions a {
+      font-size: 0.78rem;
+      padding: 0.35rem 0.55rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .studio-action-link {
+      color: #0f172a;
+      text-decoration: none;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+    }
+    .studio-action-link:hover { background: #f8fafc; text-decoration: none; }
+    .studio-danger {
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      background: #fff;
+    }
+    .studio-danger:hover { background: #fef2f2; }
+    .studio-mode .builder-header-row,
+    .studio-mode .templates-row { display: none; }
+    .studio-feedback {
+      margin-bottom: 0.75rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      border-left: 3px solid #16a34a;
+      background: #f0fdf4;
+      color: #166534;
+    }
+    .studio-feedback.error {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .studio-code-panel { padding: 1rem; }
+    .studio-code-panel textarea { min-height: 380px; }
+    [data-theme="dark"] .studio-name { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
+    [data-theme="dark"] .studio-badge.saved { background: #064e3b; color: #6ee7b7; border-color: #065f46; }
+    [data-theme="dark"] .studio-badge.dirty { background: #78350f; color: #fcd34d; border-color: #92400e; }
+    [data-theme="dark"] .studio-feedback { background: #064e3b; color: #6ee7b7; }
+    [data-theme="dark"] .studio-feedback.error { background: #7f1d1d; color: #fca5a5; }
+
     select#model-select {
       padding: 0.4rem 0.5rem;
       border: 1px solid #ccc;
@@ -376,6 +473,38 @@
       padding: 0 1rem 0.5rem;
     }
 
+    .schema-preview {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #fff;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.82rem;
+      color: #475569;
+    }
+    .schema-preview p { margin: 0 0 0.3rem; }
+    .schema-preview p:last-child { margin-bottom: 0; }
+    .schema-preview-meta { color: #64748b; font-size: 0.75rem; }
+    .schema-preview-fields { color: #0f172a; }
+    .schema-preview-link {
+      color: #2563eb;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .schema-preview-link:hover { text-decoration: underline; }
+    .extract-mode .templates-row,
+    .extract-mode .builder-tools,
+    .extract-mode .builder-scroll,
+    .extract-mode .builder-help,
+    .extract-mode-advanced { display: none; }
+    .extract-mode .schema-picker { flex: 1 1 auto; }
+    .extract-mode .schema-picker select { max-width: none; }
+    .extract-mode #template-load { display: none; }
+    .extract-mode .builder-card-header { padding: 0.75rem 1rem; }
+    [data-theme="dark"] .schema-preview { background: #1a1a1a; border-color: #404040; color: #9ca3af; }
+    [data-theme="dark"] .schema-preview-fields { color: #e5e5e5; }
+
     .templates-row {
       display: flex;
       gap: 0.25rem;
@@ -640,31 +769,55 @@
   </style>
 {% endblock %}
 {% block content %}
-  <h1>Struct My Data</h1>
-  <form hx-post="/ui/batch-extract" hx-target="#result" enctype="multipart/form-data">
-    <div>
-      <label><span data-i18n="Document">Document</span> <input type="file" name="file" multiple required></label>
-    </div>
-    <div>
-      <label><span data-i18n="Model">Model</span>
-        <select name="model_id" id="model-select">
-          <option value="" data-i18n="Loading models...">Loading models...</option>
-        </select>
-      </label>
-    </div>
-    <div class="schema-section">
-      <label data-i18n="Fields to Extract">Fields to Extract</label>
-      <div class="tab-bar">
-        <button type="button" class="tab active" data-tab="builder" data-i18n="Builder">Builder</button>
-        <button type="button" class="tab" data-tab="history" hx-get="/ui/jobs" hx-target="#tab-history" hx-trigger="click once" data-i18n="History">History</button>
+  {% if studio_mode %}
+    <div class="studio-page">
+      <div class="studio-topbar" id="studio-topbar">
+        <a class="studio-back" id="studio-back" href="/ui/schemas">&#8592; <span data-i18n="Schemas">Schemas</span></a>
+        <input type="text" id="studio-name" class="studio-name" maxlength="255" placeholder="Schema name" data-i18n-ph="Schema name" value="{{ studio_schema.name if studio_schema else '' }}">
+        <span class="studio-badge saved" id="studio-status" data-i18n="Saved">Saved</span>
+        <a class="studio-use" id="studio-use" href="{{ ('/?schema=' ~ studio_schema.id ~ '#builder') if studio_schema else '#' }}" data-i18n="Use in extraction">Use in extraction</a>
+        <div class="studio-actions">
+          <button type="button" id="studio-save" class="btn-primary" data-i18n="Save">Save</button>
+          <button type="button" id="studio-duplicate" class="btn-secondary" data-i18n="Duplicate">Duplicate</button>
+          <a id="studio-export" class="studio-action-link" href="#" data-i18n="Export .py">Export .py</a>
+          <button type="button" id="studio-delete" class="studio-danger" data-i18n="Delete">Delete</button>
+        </div>
       </div>
+      <div id="studio-feedback" class="studio-feedback" role="status" aria-live="polite" hidden></div>
+  {% else %}
+    <h1>Struct My Data</h1>
+    <form hx-post="/ui/batch-extract" hx-target="#result" enctype="multipart/form-data">
+      <div>
+        <label><span data-i18n="Document">Document</span> <input type="file" name="file" multiple required></label>
+      </div>
+      <div>
+        <label><span data-i18n="Model">Model</span>
+          <select name="model_id" id="model-select">
+            <option value="" data-i18n="Loading models...">Loading models...</option>
+          </select>
+        </label>
+      </div>
+  {% endif %}
+    <div class="schema-section">
+      {% if studio_mode %}
+        <label data-i18n="Fields to Extract">Fields to Extract</label>
+      {% else %}
+        <label data-i18n="Schema">Schema</label>
+        <div id="schema-preview" class="schema-preview"></div>
+      {% endif %}
+      {% if studio_mode %}
+        <div class="tab-bar">
+          <button type="button" class="tab active" data-tab="builder" data-i18n="Builder">Builder</button>
+          <button type="button" class="tab" data-tab="code" data-i18n="Python code">Python code</button>
+        </div>
+      {% endif %}
       <div class="tab-panel active" id="tab-builder">
-        <div class="builder" id="builder">
+        <div class="builder{% if studio_mode %} studio-mode{% else %} extract-mode{% endif %}" id="builder">
           <p class="builder-help" data-i18n="Describe the data you want to extract. Add one row per field.">Describe the data you want to extract. Add one row per field.</p>
           <div class="builder-card">
             <div class="builder-card-header" id="builder-sticky">
               <div class="builder-header-row">
-                <div class="schema-picker">
+                <div class="schema-picker"{% if studio_mode %} style="display:none"{% endif %}>
                   <label class="saved-schemas-label sr-only" for="template-select" data-i18n="Saved Schemas">Saved Schemas</label>
                   <select id="template-select">
                     <option value="" data-i18n="Select a saved schema...">Select a saved schema...</option>
@@ -675,7 +828,7 @@
                   <button type="button" id="template-save" class="btn-secondary" data-i18n="Save">Save</button>
                   <button type="button" id="template-copy" class="btn-secondary" data-i18n="Copy">Copy</button>
                   <button type="button" id="template-export" class="btn-secondary" data-i18n="Export">Export</button>
-                  <button type="button" id="template-import" class="btn-secondary" data-i18n="Import .py">Import .py</button>
+                  <button type="button" id="template-import" class="btn-secondary" data-i18n="Import .py"{% if studio_mode %} style="display:none"{% endif %}>Import .py</button>
                   <button type="button" id="template-delete" class="btn-danger" data-i18n-title="Delete saved schema" data-i18n-aria-label="Delete saved schema">&times;</button>
                   <input type="file" id="template-import-input" accept=".py,.json,.txt" style="display:none">
                 </div>
@@ -709,31 +862,56 @@
           </div>
         </div>
       </div>
-      <div class="advanced-section">
-        <button type="button" id="advanced-toggle" class="advanced-toggle">
-          <span id="advanced-caret">&#9656;</span> <span data-i18n="Advanced">Advanced</span>
-        </button>
-        <div id="advanced-panel" style="display:none">
-          <div id="advanced-status" class="advanced-status"></div>
-          <textarea name="pydantic_schema" id="schema-code" rows="10" spellcheck="false"></textarea>
-          <div class="advanced-actions">
-            <button type="button" id="code-from-builder" class="btn-secondary" data-i18n="Refresh from builder">Refresh from builder</button>
-            <button type="button" id="code-to-builder" class="btn-secondary" data-i18n="Import into builder">Import into builder</button>
+      {% if studio_mode %}
+        <div class="tab-panel" id="tab-code">
+          <div id="advanced-panel" class="studio-code-panel" style="display:block">
+            <div id="advanced-status" class="advanced-status"></div>
+            <textarea name="pydantic_schema" id="schema-code" rows="14" spellcheck="false"></textarea>
+            <div class="advanced-actions">
+              <button type="button" id="code-from-builder" class="btn-secondary" data-i18n="Refresh from builder">Refresh from builder</button>
+              <button type="button" id="code-to-builder" class="btn-secondary" data-i18n="Import into builder">Import into builder</button>
+            </div>
           </div>
         </div>
-      </div>
+      {% else %}
+        <div class="advanced-section extract-mode-advanced">
+          <button type="button" id="advanced-toggle" class="advanced-toggle">
+            <span id="advanced-caret">&#9656;</span> <span data-i18n="Advanced">Advanced</span>
+          </button>
+          <div id="advanced-panel" style="display:none">
+            <div id="advanced-status" class="advanced-status"></div>
+            <textarea name="pydantic_schema" id="schema-code" rows="10" spellcheck="false"></textarea>
+            <div class="advanced-actions">
+              <button type="button" id="code-from-builder" class="btn-secondary" data-i18n="Refresh from builder">Refresh from builder</button>
+              <button type="button" id="code-to-builder" class="btn-secondary" data-i18n="Import into builder">Import into builder</button>
+            </div>
+          </div>
+        </div>
+      {% endif %}
     </div>
+  {% if studio_mode %}
+    </div>
+  {% else %}
+    <div id="extract-error" class="validation-error" style="display:none"></div>
     <button type="submit">
       <span class="button-label" data-i18n="Extract">Extract</span>
       <span class="htmx-indicator">⏳ <span data-i18n="Extracting...">Extracting...</span></span>
     </button>
-  </form>
-  <div id="result"></div>
-  <div class="tab-panel" id="tab-history"></div>
+    </form>
+    <div id="result"></div>
+    <div class="tab-panel" id="tab-history"></div>
+  {% endif %}
 {% endblock %}
 {% block scripts %}
   <script>
     (function () {
+      window.SMD_STUDIO = {% if studio_mode %}true{% else %}false{% endif %};
+      window.SMD_STUDIO_SCHEMA = {% if studio_schema %}{{ studio_schema|tojson }}{% else %}null{% endif %};
+      var STUDIO = window.SMD_STUDIO;
+      var studioSchema = window.SMD_STUDIO_SCHEMA || null;
+      var studioNameDirty = false;
+      var studioCodeDirty = false;
+
       var SIMPLE_TYPES = [
         ["str", "string"],
         ["int", "integer"],
@@ -799,6 +977,7 @@
 
       function maybeRefreshPreview() {
         if (!manualCode && advancedPanelOpen()) refreshPreview();
+        if (STUDIO) updateStudioBadge();
       }
 
       function toggleGenerateButton() {
@@ -1156,6 +1335,7 @@
         updateFieldCount();
         applyFieldFilter();
         maybeRefreshPreview();
+        if (!STUDIO) renderSchemaPreview();
         markBuilderClean();
       }
 
@@ -1188,6 +1368,54 @@
           if (field) fields.push(field);
         });
         return fields;
+      }
+
+      function countBuilderFields(fields) {
+        var total = 0;
+        (fields || []).forEach(function (f) {
+          total += 1;
+          if (f.children) total += countBuilderFields(f.children);
+        });
+        return total;
+      }
+
+      function renderSchemaPreview() {
+        var preview = document.getElementById("schema-preview");
+        if (!preview) return;
+        var fields = collectFields(fieldList);
+        preview.textContent = "";
+        if (!fields.length) {
+          var empty = document.createElement("p");
+          empty.textContent = window.t("No schema selected. Choose one or create it in Schemas.");
+          preview.appendChild(empty);
+          var emptyLink = document.createElement("a");
+          emptyLink.href = "/ui/schemas";
+          emptyLink.className = "schema-preview-link";
+          emptyLink.textContent = window.t("Manage schemas");
+          preview.appendChild(emptyLink);
+          return;
+        }
+        var sel = document.getElementById("template-select");
+        var selectedName = sel && sel.value && sel.selectedIndex >= 0
+          ? sel.options[sel.selectedIndex].textContent
+          : "";
+        var meta = document.createElement("p");
+        meta.className = "schema-preview-meta";
+        meta.textContent = (selectedName ? selectedName + " · " : "") +
+          window.t("{count} fields", { count: countBuilderFields(fields) });
+        preview.appendChild(meta);
+        var names = fields.slice(0, 5).map(function (f) {
+          return f.name + " · " + f.type;
+        });
+        var list = document.createElement("p");
+        list.className = "schema-preview-fields";
+        list.textContent = names.join(", ") + (fields.length > 5 ? "…" : "");
+        preview.appendChild(list);
+        var link = document.createElement("a");
+        link.href = "/ui/schemas";
+        link.className = "schema-preview-link";
+        link.textContent = window.t("Manage schemas");
+        preview.appendChild(link);
       }
 
       function builderFieldSnapshot(container) {
@@ -1462,10 +1690,17 @@
       function showBuilderError(msg) {
         builderError.textContent = msg;
         builderError.style.display = "block";
+        var extractError = document.getElementById("extract-error");
+        if (extractError) {
+          extractError.textContent = msg;
+          extractError.style.display = "block";
+        }
       }
 
       function hideBuilderError() {
         builderError.style.display = "none";
+        var extractError = document.getElementById("extract-error");
+        if (extractError) extractError.style.display = "none";
       }
 
       function schemaNameToClassName(name) {
@@ -1507,6 +1742,17 @@
       }
 
       function switchTab(tabId) {
+        if (STUDIO && tabId === "builder" && manualCode) {
+          var toBuilder = document.getElementById("code-to-builder");
+          if (toBuilder) {
+            toBuilder.click();
+            return;
+          }
+        }
+        if (STUDIO && tabId === "code" && !manualCode) {
+          textarea.value = buildSchemaCode(currentModelName(), collectFields(fieldList));
+          updateAdvancedStatus();
+        }
         saveBuilderState();
         var tabs = document.querySelectorAll(".tab");
         tabs.forEach(function (t) {
@@ -1516,6 +1762,7 @@
         panels.forEach(function (p) {
           p.classList.toggle("active", p.id === "tab-" + tabId);
         });
+        if (STUDIO) updateStudioBadge();
       }
 
       document.querySelectorAll(".tab").forEach(function (tab) {
@@ -1551,21 +1798,28 @@
       }
       updateFieldCount();
 
-      document.getElementById("advanced-toggle").addEventListener("click", function () {
-        var caret = document.getElementById("advanced-caret");
-        if (advancedPanelOpen()) {
-          advancedPanel.style.display = "none";
-          caret.innerHTML = "&#9656;";
-        } else {
-          advancedPanel.style.display = "block";
-          caret.innerHTML = "&#9662;";
-          refreshPreview();
-          updateAdvancedStatus();
-        }
-      });
+      var advancedToggle = document.getElementById("advanced-toggle");
+      if (advancedToggle) {
+        advancedToggle.addEventListener("click", function () {
+          var caret = document.getElementById("advanced-caret");
+          if (advancedPanelOpen()) {
+            advancedPanel.style.display = "none";
+            caret.innerHTML = "&#9656;";
+          } else {
+            advancedPanel.style.display = "block";
+            caret.innerHTML = "&#9662;";
+            refreshPreview();
+            updateAdvancedStatus();
+          }
+        });
+      }
 
       textarea.addEventListener("input", function () {
         manualCode = true;
+        if (STUDIO) {
+          studioCodeDirty = true;
+          updateStudioBadge();
+        }
         updateAdvancedStatus();
         scheduleBuilderSave();
       });
@@ -1585,17 +1839,26 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pydantic_schema: code }),
         }).then(function (r) {
-          if (!r.ok) { r.json().then(function (e) { showBuilderError(window.t(e.detail) || window.t("Parse failed")); }); return; }
+          if (!r.ok) {
+            r.json().then(function (e) {
+              var message = window.t(e.detail) || window.t("Parse failed");
+              showBuilderError(message);
+              if (STUDIO) showStudioFeedback(message, true);
+            });
+            return;
+          }
           return r.json();
         }).then(function (data) {
           if (!data) return;
           hideBuilderError();
           populateBuilder(data.model_name, data.fields);
           manualCode = false;
+          studioCodeDirty = false;
           refreshPreview();
           updateAdvancedStatus();
           saveBuilderState();
           markBuilderDirty();
+          if (STUDIO) updateStudioBadge();
           switchTab("builder");
         });
       });
@@ -1672,6 +1935,7 @@
       }
 
       function getSelectedTemplateId() {
+        if (STUDIO) return (studioSchema && studioSchema.id) || null;
         var sel = document.getElementById("template-select");
         return sel.value || null;
       }
@@ -1684,6 +1948,7 @@
       }
 
       document.getElementById("template-save").addEventListener("click", function () {
+        if (STUDIO) { saveStudioSchema(); return; }
         var fields = collectFields(fieldList);
         var err = validateBuilder(fields);
         if (err) { showBuilderError(err); return; }
@@ -1763,6 +2028,7 @@
       });
 
       document.getElementById("template-copy").addEventListener("click", function () {
+        if (STUDIO) { duplicateStudioSchema(); return; }
         var id = getSelectedTemplateId();
         if (!id) { alert(window.t("Select a schema first.")); return; }
         fetch("/schemas/" + id + "/duplicate", { method: "POST" })
@@ -1773,6 +2039,7 @@
       });
 
       document.getElementById("template-delete").addEventListener("click", function () {
+        if (STUDIO) { deleteStudioSchema(); return; }
         var id = getSelectedTemplateId();
         if (!id) { alert(window.t("Select a schema first.")); return; }
         if (!confirm(window.t("Delete this schema?"))) return;
@@ -1782,6 +2049,7 @@
       });
 
       document.getElementById("template-export").addEventListener("click", function () {
+        if (STUDIO) { exportStudioSchema(); return; }
         var id = getSelectedTemplateId();
         if (!id) { alert(window.t("Select a schema first.")); return; }
         window.open("/schemas/" + id + "/export", "_blank");
@@ -1922,16 +2190,290 @@
           });
       }
 
+      function studioHasChanges() {
+        return builderHasChanges() || studioNameDirty || studioCodeDirty;
+      }
+
+      function updateStudioBadge() {
+        var badge = document.getElementById("studio-status");
+        if (!badge) return;
+        var dirty = studioHasChanges();
+        badge.textContent = dirty ? window.t("Unsaved *") : window.t("Saved");
+        badge.className = "studio-badge " + (dirty ? "dirty" : "saved");
+      }
+
+      var studioFeedbackTimer = null;
+      function showStudioFeedback(message, isError) {
+        var el = document.getElementById("studio-feedback");
+        if (!el) return;
+        if (studioFeedbackTimer) clearTimeout(studioFeedbackTimer);
+        el.textContent = message;
+        el.className = isError ? "studio-feedback error" : "studio-feedback";
+        el.hidden = false;
+        studioFeedbackTimer = setTimeout(function () { el.hidden = true; }, 3500);
+      }
+
+      function loadStudioCode(code) {
+        if (!code) {
+          populateBuilder("ExtractedData", []);
+          manualCode = false;
+          studioCodeDirty = false;
+          markBuilderClean();
+          updateAdvancedStatus();
+          updateStudioBadge();
+          return;
+        }
+        fetch("/schemas/parse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pydantic_schema: code }),
+        })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (!data) {
+              restoreManualCode(code);
+              studioCodeDirty = true;
+              markBuilderClean();
+              updateAdvancedStatus();
+              updateStudioBadge();
+              showStudioFeedback(window.t("Could not parse the schema code."), true);
+              return;
+            }
+            populateBuilder(data.model_name, data.fields);
+            builderModelName = schemaNameToClassName(studioSchema ? studioSchema.name : data.model_name);
+            textarea.value = code;
+            manualCode = false;
+            studioCodeDirty = false;
+            markBuilderClean();
+            updateAdvancedStatus();
+            updateStudioBadge();
+          })
+          .catch(function () {
+            restoreManualCode(code);
+            studioCodeDirty = true;
+            markBuilderClean();
+            updateAdvancedStatus();
+            updateStudioBadge();
+            showStudioFeedback(window.t("Could not parse the schema code."), true);
+          });
+      }
+
+      function initStudioMode() {
+        var nameInput = document.getElementById("studio-name");
+        var useLink = document.getElementById("studio-use");
+        var backLink = document.getElementById("studio-back");
+        var saveBtn = document.getElementById("template-save");
+        var topSave = document.getElementById("studio-save");
+        var topDuplicate = document.getElementById("studio-duplicate");
+        var topExport = document.getElementById("studio-export");
+        var topDelete = document.getElementById("studio-delete");
+        if (saveBtn) saveBtn.classList.add("btn-primary");
+        if (topSave) topSave.addEventListener("click", saveStudioSchema);
+        if (topDuplicate) topDuplicate.addEventListener("click", duplicateStudioSchema);
+        if (topExport) topExport.addEventListener("click", function (evt) {
+          evt.preventDefault();
+          exportStudioSchema();
+        });
+        if (topDelete) topDelete.addEventListener("click", deleteStudioSchema);
+        var builderTab = document.querySelector('.tab[data-tab="builder"]');
+        if (builderTab) {
+          builderTab.setAttribute("data-i18n", "Visual builder");
+          builderTab.textContent = window.t("Visual builder");
+        }
+        var copyBtn = document.getElementById("template-copy");
+        if (copyBtn) {
+          copyBtn.setAttribute("data-i18n", "Duplicate");
+          copyBtn.textContent = window.t("Duplicate");
+        }
+        if (nameInput) {
+          nameInput.addEventListener("input", function () {
+            studioNameDirty = true;
+            builderModelName = schemaNameToClassName(nameInput.value.trim() || "ExtractedData");
+            updateStudioBadge();
+          });
+        }
+        document.addEventListener("input", updateStudioBadge);
+        document.addEventListener("change", updateStudioBadge);
+        if (backLink) {
+          backLink.addEventListener("click", function (evt) {
+            if (studioHasChanges() && !window.confirm(window.t("Unsaved changes. Leave anyway?"))) {
+              evt.preventDefault();
+            }
+          });
+        }
+        window.addEventListener("beforeunload", function (evt) {
+          if (studioHasChanges()) {
+            evt.preventDefault();
+            evt.returnValue = "";
+          }
+        });
+        if (studioSchema) {
+          if (nameInput) nameInput.value = studioSchema.name || "";
+          if (useLink) useLink.href = "/?schema=" + studioSchema.id + "#builder";
+          if (!studioSchema.can_edit && saveBtn) {
+            saveBtn.textContent = window.t("Save copy");
+            saveBtn.setAttribute("data-i18n", "Save copy");
+          }
+          if (!studioSchema.can_edit && topSave) {
+            topSave.textContent = window.t("Save copy");
+            topSave.setAttribute("data-i18n", "Save copy");
+          }
+          if (!studioSchema.can_edit) {
+            var sharedDelBtn = document.getElementById("template-delete");
+            if (sharedDelBtn) sharedDelBtn.style.display = "none";
+            if (topDelete) topDelete.style.display = "none";
+          }
+          loadStudioCode(studioSchema.pydantic_schema || "");
+        } else {
+          populateBuilder("ExtractedData", []);
+          manualCode = false;
+          studioCodeDirty = false;
+          markBuilderClean();
+          updateAdvancedStatus();
+          updateStudioBadge();
+          if (useLink) useLink.style.display = "none";
+          var delBtn = document.getElementById("template-delete");
+          if (delBtn) delBtn.style.display = "none";
+          var exportBtn = document.getElementById("template-export");
+          if (exportBtn) exportBtn.style.display = "none";
+          if (topDuplicate) topDuplicate.style.display = "none";
+          if (topExport) topExport.style.display = "none";
+          if (topDelete) topDelete.style.display = "none";
+          if (nameInput) nameInput.focus();
+        }
+      }
+
+      function saveStudioSchema() {
+        var nameInput = document.getElementById("studio-name");
+        var name = (nameInput ? nameInput.value.trim() : "") || (studioSchema ? studioSchema.name : "");
+        if (!name) {
+          showStudioFeedback(window.t("Name is required"), true);
+          if (nameInput) nameInput.focus();
+          return;
+        }
+        var code;
+        if (manualCode) {
+          code = textarea.value.trim();
+          if (!code) {
+            showStudioFeedback(window.t("The schema code is empty."), true);
+            return;
+          }
+        } else {
+          var fields = collectFields(fieldList);
+          var err = validateBuilder(fields);
+          if (err) {
+            showStudioFeedback(err, true);
+            showBuilderError(err);
+            return;
+          }
+          code = buildSchemaCode(schemaNameToClassName(name), fields);
+        }
+        var canEdit = !!(studioSchema && studioSchema.can_edit);
+        var url = canEdit ? "/api/schemas/" + studioSchema.id : "/api/schemas";
+        var method = canEdit ? "PUT" : "POST";
+        fetch(url, {
+          method: method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name, pydantic_schema: code }),
+        }).then(function (r) {
+          if (!r.ok) {
+            return r.json().then(function (e) {
+              showStudioFeedback(window.t(e.detail) || window.t("Could not save schema."), true);
+            });
+          }
+          return r.json().then(function (data) {
+            if (!canEdit) {
+              window.location.href = "/ui/schemas/" + data.id;
+              return;
+            }
+            var wasManual = manualCode;
+            studioSchema.name = data.name || name;
+            studioSchema.pydantic_schema = code;
+            if (nameInput) nameInput.value = studioSchema.name;
+            builderModelName = schemaNameToClassName(studioSchema.name);
+            manualCode = false;
+            studioNameDirty = false;
+            studioCodeDirty = false;
+            hideBuilderError();
+            if (wasManual) {
+              loadStudioCode(code);
+            } else {
+              textarea.value = code;
+              markBuilderClean();
+              updateAdvancedStatus();
+              updateStudioBadge();
+            }
+            showStudioFeedback(window.t("Schema saved"));
+          });
+        }).catch(function () {
+          showStudioFeedback(window.t("Could not save schema."), true);
+        });
+      }
+
+      function duplicateStudioSchema() {
+        if (!studioSchema) {
+          showStudioFeedback(window.t("Save the schema first."), true);
+          return;
+        }
+        var proposed = studioSchema.name + "_copia";
+        var chosen = window.prompt(window.t("Name for the copy:"), proposed);
+        if (chosen == null) return;
+        chosen = chosen.trim();
+        if (!chosen) return;
+        fetch("/api/schemas/" + studioSchema.id + "/duplicate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: chosen }),
+        }).then(function (r) {
+          if (!r.ok) {
+            return r.json().then(function (e) {
+              showStudioFeedback(window.t(e.detail) || window.t("Could not duplicate schema."), true);
+            });
+          }
+          return r.json().then(function (data) {
+            window.location.href = "/ui/schemas/" + data.id;
+          });
+        }).catch(function () {
+          showStudioFeedback(window.t("Could not duplicate schema."), true);
+        });
+      }
+
+      function deleteStudioSchema() {
+        if (!studioSchema) return;
+        if (!window.confirm(window.t("Delete schema {name}? This cannot be undone.", { name: studioSchema.name }))) return;
+        fetch("/api/schemas/" + studioSchema.id, { method: "DELETE" }).then(function (r) {
+          if (!r.ok) {
+            showStudioFeedback(window.t("Could not delete schema."), true);
+            return;
+          }
+          window.location.href = "/ui/schemas";
+        }).catch(function () {
+          showStudioFeedback(window.t("Could not delete schema."), true);
+        });
+      }
+
+      function exportStudioSchema() {
+        if (!studioSchema) {
+          showStudioFeedback(window.t("Save the schema first."), true);
+          return;
+        }
+        window.open("/api/schemas/" + studioSchema.id + "/export", "_blank");
+      }
+
       initSortable(fieldList);
-      window.addEventListener("beforeunload", saveBuilderState);
       updateAdvancedStatus();
-      restoreBuilderState().then(loadTemplateList).then(applyInitialQuery);
-      loadModels();
+      if (STUDIO) {
+        initStudioMode();
+      } else {
+        window.addEventListener("beforeunload", saveBuilderState);
+        restoreBuilderState().then(loadTemplateList).then(applyInitialQuery);
+        loadModels();
+      }
 
       var form = document.querySelector('form');
       var pendingConfirm = null;
 
-      form.addEventListener('htmx:configRequest', function(evt) {
+      if (form) form.addEventListener('htmx:configRequest', function(evt) {
         if (evt.detail.elt !== form) return;
         var code;
         if (manualCode) {
@@ -1961,7 +2503,7 @@
         }
       });
 
-      form.addEventListener('htmx:beforeRequest', function() {
+      if (form) form.addEventListener('htmx:beforeRequest', function() {
         saveBuilderState();
       });
 

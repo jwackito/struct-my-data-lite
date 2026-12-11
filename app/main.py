@@ -1033,6 +1033,50 @@ async def ui_schemas(request: Request, user: User = Depends(get_current_user)):
     return templates.TemplateResponse(request, "schemas.html", {"user": user, "active": "schemas", "lang": resolve_lang(request)})
 
 
+@app.get("/ui/schemas/new")
+async def ui_schema_new(request: Request, user: User = Depends(get_current_user)):
+    return templates.TemplateResponse(
+        request,
+        "index.html",
+        {
+            "user": user,
+            "active": "schemas",
+            "lang": resolve_lang(request),
+            "studio_mode": True,
+            "studio_schema": None,
+        },
+    )
+
+
+@app.get("/ui/schemas/{schema_id}")
+async def ui_schema_studio(
+    schema_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    schema = await db.get(SavedSchema, schema_id)
+    if not schema or not (user.role == "admin" or schema.user_id == user.id or schema.is_public):
+        raise HTTPException(status_code=404, detail=t_req("Schema not found"))
+    return templates.TemplateResponse(
+        request,
+        "index.html",
+        {
+            "user": user,
+            "active": "schemas",
+            "lang": resolve_lang(request),
+            "studio_mode": True,
+            "studio_schema": {
+                "id": str(schema.id),
+                "name": schema.name,
+                "pydantic_schema": schema.pydantic_schema,
+                "can_edit": bool(user.role == "admin" or schema.user_id == user.id),
+                "is_public": schema.is_public,
+            },
+        },
+    )
+
+
 @app.get("/usage")
 async def usage_page(request: Request, user: User = Depends(get_current_user)):
     return templates.TemplateResponse(request, "usage.html", {"user": user, "active": "usage", "lang": resolve_lang(request)})
