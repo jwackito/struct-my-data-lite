@@ -1009,6 +1009,14 @@ def test_builder_supports_studio_mode():
     assert "window.location.href = \"/ui/schemas/\" + data.id;" in script
 
 
+def test_builder_code_sync_uses_strict_from_code_endpoint():
+    script = _builder_script()
+    start = script.index('document.getElementById("code-to-builder").addEventListener')
+    block = script[start : start + 1400]
+    assert 'fetch("/api/schemas/from-code"' in block
+    assert "Line {line}: {message}" in block
+
+
 def test_builder_replace_confirmation_is_translated():
     import json
 
