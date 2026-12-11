@@ -12,7 +12,10 @@ h1 { font-size: 1.5rem; }
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
+.nav > div { flex-wrap: wrap; }
 .nav a { color: #2563eb; text-decoration: none; font-size: 0.9rem; }
 .nav a:hover { text-decoration: underline; }
 .nav a.active { font-weight: 600; }
