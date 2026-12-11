@@ -12,7 +12,8 @@
 
 - **Fase 1 implementada:** biblioteca de esquemas en `/ui/schemas`, link de navegación para todos los usuarios, aliases `/api/schemas`, metadata de ownership (`can_edit`, `owner_name`), validación al guardar, duplicado propio con nombre único y deep links `?schema=` / `?new=1` en Extraer.
 - **Fase 2/3 implementada (v1):** Estudio dedicado en `/ui/schemas/new` y `/ui/schemas/{id}`, tabs Constructor visual / Código Python, badge Guardado/Sin guardar, guardado `PUT`/`POST`, fork de compartidos como copia, duplicar/eliminar/exportar, y Extraer simplificado con preview de esquema y constructor oculto.
-- **Pendiente:** layout de 2 columnas y dropzone, sistema de diseño completo (tokens, toasts, `<dialog>`), sincronización AST avanzada (`to-code`/`from-code`, `| None`, `list[...]`), validación instantánea y consolidación del builder en archivos compartidos.
+- **Fase 4 implementada (v1):** layout de dos columnas en Extraer, dropzone con lista de archivos y eliminación, badge de capacidad del modelo, aviso imagen/modelo solo texto, botón Extraer deshabilitado con motivo, y navegación responsive.
+- **Pendiente:** sistema de diseño completo (tokens, toasts, `<dialog>`), sincronización AST avanzada (`to-code`/`from-code`, `| None`, `list[...]`), validación instantánea y consolidación del builder en archivos compartidos.
 - Los documentos de esta carpeta son la especificación objetivo; las secciones de “estado actual” se actualizan a medida que avanzan las fases.
 
 ---
