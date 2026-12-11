@@ -41,6 +41,45 @@ def test_extractor_uses_schema_preview():
     assert "function renderSchemaPreview(" in _script()
 
 
+def test_extractor_dropzone_and_model_capabilities():
+    html = _html()
+    for element_id in [
+        "dropzone",
+        "file-input",
+        "file-list",
+        "file-error",
+        "model-capability",
+        "vision-warning",
+        "extract-submit",
+        "extract-hint",
+    ]:
+        assert f'id="{element_id}"' in html, f"missing #{element_id}"
+    script = _script()
+    for function_name in [
+        "initDropzone",
+        "renderFileList",
+        "removeFileAt",
+        "setFiles",
+        "updateModelMeta",
+        "updateExtractState",
+    ]:
+        assert f"function {function_name}(" in script
+    assert "opt.dataset.capabilities" in script
+    assert '"vision"' in script or "'vision'" in script
+    assert 'document.addEventListener("i18n:changed"' in script
+    assert "renderFileList();" in script
+
+
+def test_extractor_uses_two_column_layout():
+    html = _html()
+    assert ".extract-form {" in html
+    assert "grid-template-areas:" in html
+    assert '"documents model"' in html
+    assert 'class="extract-card extract-documents"' in html
+    assert 'class="extract-card extract-model"' in html
+    assert "extract-card extract-schema" in html
+
+
 def test_schema_field_still_submitted():
     assert 'name="pydantic_schema"' in _html(), "pydantic_schema input must remain in the form"
 
