@@ -1666,6 +1666,7 @@
           markBuilderClean();
           saveBuilderState();
           loadTemplateList();
+          alert(window.t("Schema saved: {name}", { name: name.trim() }));
         });
       });
 
