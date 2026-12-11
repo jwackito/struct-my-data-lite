@@ -5,7 +5,7 @@
 **Stack:** FastAPI + Jinja + HTMX + Vanilla JS + CSS propio, sin build step
 **Fecha:** 2026-12-11
 
-**Estado de implementación:** Fase 1 (biblioteca de esquemas, navegación, deep links, duplicado propio y validación al guardar) implementada. Fase 2/3 v1 implementada: Estudio dedicado con tabs Visual/Código, dirty state, guardado `PUT`/`POST`, fork de compartidos y Extraer simplificado con preview. Fase 4 v1 implementada: layout de 2 columnas, dropzone con lista de archivos, badge de capacidad del modelo y aviso imagen/modelo solo texto. Fase 5 v1 implementada: endpoints `to-code`/`from-code`/`validate`, soporte de `Optional`, `| None` y `list[...]`, y errores AST con línea. Pendiente: sistema de diseño completo y validación instantánea.
+**Estado de implementación:** Fase 1 (biblioteca de esquemas, navegación, deep links, duplicado propio y validación al guardar) implementada. Fase 2/3 v1 implementada: Estudio dedicado con tabs Visual/Código, dirty state, guardado `PUT`/`POST`, fork de compartidos y Extraer simplificado con preview. Fase 4 v1 implementada: layout de 2 columnas, dropzone con lista de archivos, badge de capacidad del modelo y aviso imagen/modelo solo texto. Fase 5 v1 implementada: endpoints `to-code`/`from-code`/`validate`, soporte de `Optional`, `| None` y `list[...]`, y errores AST con línea. Fase 6 v1 implementada: tokens claro/oscuro, toasts y diálogos nativos para acciones destructivas y de descarte. Validación instantánea implementada: nombres requeridos/patrón, duplicados, bloqueo de acciones, filtro desde 4 campos y `OPCIONAL` sin wrap. Pendiente: migración visual completa.
 
 ---
 

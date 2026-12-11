@@ -14,7 +14,9 @@
 - **Fase 2/3 implementada (v1):** Estudio dedicado en `/ui/schemas/new` y `/ui/schemas/{id}`, tabs Constructor visual / Código Python, badge Guardado/Sin guardar, guardado `PUT`/`POST`, fork de compartidos como copia, duplicar/eliminar/exportar, y Extraer simplificado con preview de esquema y constructor oculto.
 - **Fase 4 implementada (v1):** layout de dos columnas en Extraer, dropzone con lista de archivos y eliminación, badge de capacidad del modelo, aviso imagen/modelo solo texto, botón Extraer deshabilitado con motivo, y navegación responsive.
 - **Fase 5 implementada (v1):** endpoints `to-code`, `from-code` y `validate`; parser con soporte de `Optional`, `| None` y `list[...]`; validador AST que acepta uniones con `None`; errores estructurados con línea; el Estudio usa `from-code` estricto al volver de Código a Visual.
-- **Pendiente:** sistema de diseño completo (tokens, toasts, `<dialog>`), validación instantánea y consolidación del builder en archivos compartidos.
+- **Fase 6 implementada (v1):** tokens de diseño en `app.css` con modo claro/oscuro, sistema de toasts en `ui.js`, diálogos nativos `<dialog>` para duplicar, eliminar y descartar cambios; biblioteca y Estudio usan toasts/diálogos en lugar de `alert`/`prompt`/`confirm` nativos (con fallback).
+- **Validación instantánea implementada:** `required`/`pattern` en nombres, borde y mensaje de error, detección de duplicados, bloqueo de Guardar/Extraer, filtro visible desde 4 campos y `OPCIONAL` sin wrap.
+- **Pendiente:** migración visual completa de todas las páginas y consolidación del builder en archivos compartidos.
 - Los documentos de esta carpeta son la especificación objetivo; las secciones de “estado actual” se actualizan a medida que avanzan las fases.
 
 ---
