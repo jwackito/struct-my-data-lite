@@ -26,10 +26,19 @@ def _script():
     return match.group(1)
 
 
-def test_code_tab_and_generate_button_removed():
+def test_studio_code_tab_present():
     html = _html()
-    assert 'data-tab="code"' not in html, "Code tab must be removed from the tab bar"
-    assert 'id="generate-code"' not in html, "Generate Code button must be removed"
+    assert 'data-tab="code"' in html, "Studio must expose the Python code tab"
+    assert 'id="generate-code"' not in html, "Generate Code button must not exist"
+
+
+def test_extractor_uses_schema_preview():
+    html = _html()
+    assert 'id="schema-preview"' in html
+    assert 'id="extract-error"' in html
+    assert ".extract-mode .builder-scroll" in html
+    assert ".extract-mode .templates-row" in html
+    assert "function renderSchemaPreview(" in _script()
 
 
 def test_schema_field_still_submitted():
