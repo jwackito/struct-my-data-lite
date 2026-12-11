@@ -967,6 +967,26 @@ def test_builder_resets_the_change_baseline_after_loads_and_saves():
     assert "markBuilderDirty();" in imported
 
 
+def test_builder_shows_confirmation_after_saving_schema():
+    script = _builder_script()
+    save = script[script.index('document.getElementById("template-save")') :]
+    save = save[: save.index('document.getElementById("template-copy")')]
+    assert (
+        'alert(window.t("Schema saved: {name}", { name: name.trim() }))' in save
+    )
+
+
+def test_builder_save_confirmation_is_translated():
+    import json
+
+    i18n_dir = REPO_ROOT / "app" / "i18n"
+    en = json.loads((i18n_dir / "en.json").read_text(encoding="utf-8"))
+    es = json.loads((i18n_dir / "es.json").read_text(encoding="utf-8"))
+    key = "Schema saved: {name}"
+    assert en[key] == "Schema saved: {name}"
+    assert es[key] == "Esquema guardado: {name}"
+
+
 def test_builder_replace_confirmation_is_translated():
     import json
 

@@ -9,7 +9,7 @@ Rediseñar la sección "Campos a extraer" para soportar esquemas grandes (20-50+
   - A la izquierda, el grupo `Esquemas guardados`: selector + botón `Cargar`, uno al lado del otro.
   - A la derecha, las acciones inline (`Guardar`, `Copiar`, `Exportar`, `Importar .py`, `Eliminar`).
   - Al elegir un esquema en el selector, sus campos se cargan automáticamente en la lista. Solo se pide confirmación nativa antes de reemplazarlos si el usuario modificó los campos visibles (nombre, tipo, opcional, default, descripción, agregar/quitar/duplicar o reordenar); al cancelar, el selector vuelve al valor anterior. Cargar un esquema, restaurar la sesión o guardar reinicia el estado limpio; la importación desde `Avanzado` cuenta como cambio y pedirá confirmación.
-  - Jerarquía de acciones: `Cargar` es el botón primario (azul sólido) y `Eliminar` el destructivo (rojo sólido con ícono blanco); el resto son secundarios outlined.
+  - Jerarquía de acciones: `Cargar` es el botón primario (azul sólido) y `Eliminar` el destructivo (rojo sólido con ícono blanco); el resto son secundarios outlined. Al guardar correctamente se muestra una confirmación con el nombre del esquema.
   - El selector de esquemas guardados necesita `min-width: 260px` (hasta `max-width: 340px`) para no recortar el placeholder ni los nombres y mantener la fila en una sola línea en escritorio.
   - Barra de herramientas secundaria: Input de búsqueda (`Filtrar campos...`), contador total de campos (incluyendo anidados), y botones `Colapsar todo` / `Expandir todo`.
 - **Contenedor de scroll interno:** La lista/árbol de campos debe vivir en un área con `max-height: 55vh` y `overflow-y: auto`, con encabezados de columna fijos (`sticky top-0`).

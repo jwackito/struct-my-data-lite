@@ -235,6 +235,7 @@
   "Parse failed": "Parse failed",
   "Select a model...": "Select a model...",
   "Name for this schema:": "Name for this schema:",
+  "Schema saved: {name}": "Schema saved: {name}",
   "Select a schema first.": "Select a schema first.",
   "This will replace the current fields. Continue?": "This will replace the current fields. Continue?",
   "Delete this schema?": "Delete this schema?",
