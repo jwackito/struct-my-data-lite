@@ -884,7 +884,7 @@ def test_builder_delete_button_is_solid_danger():
 
 
 def test_builder_saved_schemas_select_wide_enough():
-    block = _css_block(r"\.schema-picker select")
+    block = _css_block(r"(?m)^    \.schema-picker select")
     assert "min-width: 260px" in block
     assert "max-width: 340px" in block
 
@@ -893,7 +893,7 @@ def test_builder_schema_picker_groups_select_and_load_on_the_left():
     block = _css_block(r"\.schema-picker")
     assert "display: flex" in block
     assert "align-items: center" in block
-    tools = _css_block(r"\.templates-row")
+    tools = _css_block(r"(?m)^    \.templates-row")
     assert "margin-left: auto" in tools
 
 
@@ -994,6 +994,19 @@ def test_builder_save_confirmation_is_translated():
     key = "Schema saved: {name}"
     assert en[key] == "Schema saved: {name}"
     assert es[key] == "Esquema guardado: {name}"
+
+
+def test_builder_supports_studio_mode():
+    script = _builder_script()
+    assert "window.SMD_STUDIO =" in script
+    assert "window.SMD_STUDIO_SCHEMA =" in script
+    assert "var STUDIO = window.SMD_STUDIO;" in script
+    assert "function initStudioMode(" in script
+    assert "function saveStudioSchema(" in script
+    assert "function studioHasChanges(" in script
+    assert "function updateStudioBadge(" in script
+    assert 'var method = canEdit ? "PUT" : "POST";' in script
+    assert "window.location.href = \"/ui/schemas/\" + data.id;" in script
 
 
 def test_builder_replace_confirmation_is_translated():

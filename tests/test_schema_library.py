@@ -123,6 +123,91 @@ async def test_schema_save_validates_python(async_client):
 
 
 @pytest.mark.asyncio
+async def test_schema_studio_new_page(async_client):
+    await _register(async_client)
+    resp = await async_client.get("/ui/schemas/new")
+    assert resp.status_code == 200
+    html = resp.text
+    assert 'id="studio-topbar"' in html
+    assert 'id="studio-name"' in html
+    assert 'id="studio-status"' in html
+    assert 'id="studio-save"' in html
+    assert 'id="studio-duplicate"' in html
+    assert 'id="studio-export"' in html
+    assert 'id="studio-delete"' in html
+    assert 'data-tab="code"' in html
+    assert "window.SMD_STUDIO = true" in html
+    assert "window.SMD_STUDIO_SCHEMA = null" in html
+
+
+@pytest.mark.asyncio
+async def test_schema_studio_existing_schema(async_client):
+    await _register(async_client)
+    created = await _create(async_client, name="Studio")
+
+    resp = await async_client.get(f"/ui/schemas/{created['id']}")
+    assert resp.status_code == 200
+    html = resp.text
+    assert 'id="studio-topbar"' in html
+    assert "Studio" in html
+    assert created["id"] in html
+    assert "window.SMD_STUDIO = true" in html
+    assert '"can_edit": true' in html
+
+
+@pytest.mark.asyncio
+async def test_schema_studio_rejects_foreign_private_schema(async_client):
+    owner = await async_client.post(
+        "/auth/register",
+        json={"email": "studio-owner@example.com", "password": "password123"},
+    )
+    owner_headers = {"Authorization": f"Bearer {owner.json()['token']}"}
+    created = await async_client.post(
+        "/api/schemas",
+        json={"name": "Private", "pydantic_schema": VALID_CODE},
+        headers=owner_headers,
+    )
+    other = await async_client.post(
+        "/auth/register",
+        json={"email": "studio-other@example.com", "password": "password123"},
+    )
+    other_headers = {"Authorization": f"Bearer {other.json()['token']}"}
+    resp = await async_client.get(
+        f"/ui/schemas/{created.json()['id']}", headers=other_headers
+    )
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_schema_studio_shared_is_read_only(async_client):
+    owner = await async_client.post(
+        "/auth/register",
+        json={"email": "studio-shared-owner@example.com", "password": "password123"},
+    )
+    owner_headers = {"Authorization": f"Bearer {owner.json()['token']}"}
+    created = await async_client.post(
+        "/api/schemas",
+        json={"name": "Shared Studio", "pydantic_schema": VALID_CODE},
+        headers=owner_headers,
+    )
+    schema_id = created.json()["id"]
+    await async_client.put(
+        f"/api/schemas/{schema_id}",
+        json={"is_public": True},
+        headers=owner_headers,
+    )
+
+    other = await async_client.post(
+        "/auth/register",
+        json={"email": "studio-shared-other@example.com", "password": "password123"},
+    )
+    other_headers = {"Authorization": f"Bearer {other.json()['token']}"}
+    resp = await async_client.get(f"/ui/schemas/{schema_id}", headers=other_headers)
+    assert resp.status_code == 200
+    assert '"can_edit": false' in resp.text
+
+
+@pytest.mark.asyncio
 async def test_schema_library_page_for_regular_users(async_client):
     await _register(async_client)
     resp = await async_client.get("/ui/schemas")
