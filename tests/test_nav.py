@@ -17,6 +17,7 @@ async def test_nav_shows_user_name_and_links(async_client):
     assert 'id="user-name"' in html
     assert "Nav Tester" in html
     assert 'href="/ui/batches"' in html
+    assert 'href="/ui/schemas"' in html
     assert 'href="/usage"' in html
     assert 'href="/ui/settings"' in html
     assert 'class="active"' in html
