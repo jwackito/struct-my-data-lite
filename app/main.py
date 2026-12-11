@@ -1028,6 +1028,11 @@ async def ui_settings(request: Request, user: User = Depends(get_current_user)):
     return templates.TemplateResponse(request, "settings.html", {"user": user, "active": "settings", "lang": resolve_lang(request)})
 
 
+@app.get("/ui/schemas")
+async def ui_schemas(request: Request, user: User = Depends(get_current_user)):
+    return templates.TemplateResponse(request, "schemas.html", {"user": user, "active": "schemas", "lang": resolve_lang(request)})
+
+
 @app.get("/usage")
 async def usage_page(request: Request, user: User = Depends(get_current_user)):
     return templates.TemplateResponse(request, "usage.html", {"user": user, "active": "usage", "lang": resolve_lang(request)})
@@ -1342,24 +1347,66 @@ async def ui_jobs(
     return HTMLResponse(html)
 
 
+def _schema_payload(schema: SavedSchema, user: User, owner_name: str | None = None) -> dict:
+    return {
+        "id": str(schema.id),
+        "name": schema.name,
+        "pydantic_schema": schema.pydantic_schema,
+        "is_public": schema.is_public,
+        "owner_name": owner_name,
+        "can_edit": bool(user.role == "admin" or schema.user_id == user.id),
+        "created_at": schema.created_at.isoformat(),
+        "updated_at": schema.updated_at.isoformat(),
+    }
+
+
+def _validate_schema_or_422(code: str) -> None:
+    try:
+        validate_schema(code)
+    except (SyntaxError, ValueError) as e:
+        raise HTTPException(
+            status_code=422,
+            detail=t_req("Invalid Pydantic schema: {error}", error=e),
+        )
+
+
+async def _schema_name_taken(db: AsyncSession, user_id, name: str) -> bool:
+    result = await db.execute(
+        select(SavedSchema.id).where(
+            SavedSchema.user_id == user_id,
+            SavedSchema.name == name,
+        )
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def _unique_copy_name(db: AsyncSession, user_id, base: str) -> str:
+    if not await _schema_name_taken(db, user_id, base):
+        return base
+    candidate = f"{base}_copia"
+    if not await _schema_name_taken(db, user_id, candidate):
+        return candidate
+    index = 2
+    while True:
+        candidate = f"{base}_copia_{index}"
+        if not await _schema_name_taken(db, user_id, candidate):
+            return candidate
+        index += 1
+
+
 @app.get("/schemas")
+@app.get("/api/schemas")
 async def list_schemas(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     result = await db.execute(
         select(SavedSchema).where(SavedSchema.user_id == user.id).order_by(SavedSchema.created_at.desc())
     )
     schemas = result.scalars().all()
-    return [
-        {
-            "id": str(s.id),
-            "name": s.name,
-            "pydantic_schema": s.pydantic_schema,
-            "created_at": s.created_at.isoformat(),
-        }
-        for s in schemas
-    ]
+    owner_name = user.display_name or user.email
+    return [_schema_payload(s, user, owner_name) for s in schemas]
 
 
 @app.get("/schemas/shared")
+@app.get("/api/schemas/shared")
 async def list_shared_schemas(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     result = await db.execute(
         select(SavedSchema, User)
@@ -1368,18 +1415,13 @@ async def list_shared_schemas(user: User = Depends(get_current_user), db: AsyncS
         .order_by(SavedSchema.name)
     )
     return [
-        {
-            "id": str(s.id),
-            "name": s.name,
-            "pydantic_schema": s.pydantic_schema,
-            "owner_name": u.display_name or u.email,
-            "updated_at": s.updated_at.isoformat(),
-        }
+        _schema_payload(s, user, u.display_name or u.email)
         for s, u in result.all()
     ]
 
 
 @app.post("/schemas")
+@app.post("/api/schemas")
 async def create_schema(body: dict = Body(...), user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     name = body.get("name", "").strip()
     pydantic_schema = body.get("pydantic_schema", "").strip()
@@ -1389,6 +1431,7 @@ async def create_schema(body: dict = Body(...), user: User = Depends(get_current
         raise HTTPException(status_code=422, detail=t_req("Schema code is required"))
     if len(pydantic_schema) > 10000:
         raise HTTPException(status_code=422, detail=t_req("Schema code too long"))
+    _validate_schema_or_422(pydantic_schema)
 
     existing = await db.execute(
         select(SavedSchema).where(SavedSchema.user_id == user.id, SavedSchema.name == name)
@@ -1400,49 +1443,67 @@ async def create_schema(body: dict = Body(...), user: User = Depends(get_current
     db.add(schema)
     await db.commit()
     await db.refresh(schema)
-    return {"id": str(schema.id), "name": schema.name}
+    return _schema_payload(schema, user, user.display_name or user.email)
 
 
 @app.get("/schemas/{schema_id}")
+@app.get("/api/schemas/{schema_id}")
 async def get_schema(schema_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     schema = await db.get(SavedSchema, schema_id)
     if not schema or not (user.role == "admin" or schema.user_id == user.id or schema.is_public):
         raise HTTPException(status_code=404, detail=t_req("Schema not found"))
-    return {
-        "id": str(schema.id),
-        "name": schema.name,
-        "pydantic_schema": schema.pydantic_schema,
-        "is_public": schema.is_public,
-        "created_at": schema.created_at.isoformat(),
-        "updated_at": schema.updated_at.isoformat(),
-    }
+    owner_name = None
+    if schema.user_id:
+        owner = await db.get(User, schema.user_id)
+        if owner:
+            owner_name = owner.display_name or owner.email
+    return _schema_payload(schema, user, owner_name)
 
 
 @app.post("/schemas/{schema_id}/duplicate")
-async def duplicate_schema(schema_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+@app.post("/api/schemas/{schema_id}/duplicate")
+async def duplicate_schema(
+    schema_id: uuid.UUID,
+    body: dict | None = Body(None),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     schema = await db.get(SavedSchema, schema_id)
     if not schema or not (user.role == "admin" or schema.user_id == user.id or schema.is_public):
         raise HTTPException(status_code=404, detail=t_req("Schema not found"))
 
-    existing = await db.execute(
-        select(SavedSchema).where(SavedSchema.user_id == user.id, SavedSchema.name == schema.name)
-    )
-    if existing.scalar_one_or_none():
-        raise HTTPException(status_code=409, detail=t_req("You already have a schema named {name}", name=schema.name))
+    requested_name = ((body or {}).get("name") or "").strip()
+    if requested_name:
+        if await _schema_name_taken(db, user.id, requested_name):
+            raise HTTPException(
+                status_code=409,
+                detail=t_req("You already have a schema named {name}", name=requested_name),
+            )
+        copy_name = requested_name
+    elif schema.user_id == user.id:
+        copy_name = await _unique_copy_name(db, user.id, schema.name)
+    else:
+        if await _schema_name_taken(db, user.id, schema.name):
+            raise HTTPException(
+                status_code=409,
+                detail=t_req("You already have a schema named {name}", name=schema.name),
+            )
+        copy_name = schema.name
 
     copy = SavedSchema(
         user_id=user.id,
-        name=schema.name,
+        name=copy_name,
         pydantic_schema=schema.pydantic_schema,
         is_public=False,
     )
     db.add(copy)
     await db.commit()
     await db.refresh(copy)
-    return {"id": str(copy.id), "name": copy.name}
+    return _schema_payload(copy, user, user.display_name or user.email)
 
 
 @app.put("/schemas/{schema_id}")
+@app.put("/api/schemas/{schema_id}")
 async def update_schema(schema_id: uuid.UUID, body: dict = Body(...), user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     schema = await db.get(SavedSchema, schema_id)
     if not schema or not (user.role == "admin" or schema.user_id == user.id):
@@ -1468,6 +1529,7 @@ async def update_schema(schema_id: uuid.UUID, body: dict = Body(...), user: User
             raise HTTPException(status_code=422, detail=t_req("Schema code is required"))
         if len(pydantic_schema) > 10000:
             raise HTTPException(status_code=422, detail=t_req("Schema code too long"))
+        _validate_schema_or_422(pydantic_schema)
         schema.pydantic_schema = pydantic_schema
     if "is_public" in body:
         schema.is_public = bool(body["is_public"])
@@ -1477,6 +1539,7 @@ async def update_schema(schema_id: uuid.UUID, body: dict = Body(...), user: User
 
 
 @app.delete("/schemas/{schema_id}")
+@app.delete("/api/schemas/{schema_id}")
 async def delete_schema(schema_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     schema = await db.get(SavedSchema, schema_id)
     if not schema or not (user.role == "admin" or schema.user_id == user.id):
@@ -1487,6 +1550,7 @@ async def delete_schema(schema_id: uuid.UUID, user: User = Depends(get_current_u
 
 
 @app.get("/schemas/{schema_id}/export")
+@app.get("/api/schemas/{schema_id}/export")
 async def export_schema(schema_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     schema = await db.get(SavedSchema, schema_id)
     if not schema or not (user.role == "admin" or schema.user_id == user.id or schema.is_public):
@@ -1506,6 +1570,7 @@ async def export_schema(schema_id: uuid.UUID, user: User = Depends(get_current_u
 
 
 @app.post("/schemas/parse")
+@app.post("/api/schemas/parse")
 async def parse_schema_endpoint(body: dict = Body(...), user: User = Depends(get_current_user)):
     code = body.get("pydantic_schema", "")
     if not code:
@@ -1521,6 +1586,7 @@ async def parse_schema_endpoint(body: dict = Body(...), user: User = Depends(get
 
 
 @app.post("/schemas/import")
+@app.post("/api/schemas/import")
 async def import_schema(file: UploadFile, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     content = await file.read()
     if len(content) > 10000:

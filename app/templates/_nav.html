@@ -1,13 +1,14 @@
 <div class="nav">
   <div style="display:flex;gap:1rem;align-items:center">
     <a href="/" class="{{ 'active' if active == 'extraction' else '' }}"><span data-i18n="Extraction">Extraction</span></a>
+    <a href="/ui/schemas" class="{{ 'active' if active == 'schemas' else '' }}" data-i18n="Schemas">Schemas</a>
     <a href="/ui/batches" class="{{ 'active' if active == 'batches' else '' }}" data-i18n="Batches">Batches</a>
     {% if user.role == 'admin' %}
     <a href="/admin/usage" class="{{ 'active' if active == 'admin_usage' else '' }}" data-i18n="Usage">Usage</a>
     <a href="/admin" class="{{ 'active' if active == 'admin' else '' }}" data-i18n="Admin">Admin</a>
     <a href="/admin/users" class="{{ 'active' if active == 'admin_users' else '' }}" data-i18n="Users">Users</a>
     <a href="/admin/models" class="{{ 'active' if active == 'admin_models' else '' }}" data-i18n="Models">Models</a>
-    <a href="/admin/schemas" class="{{ 'active' if active == 'admin_schemas' else '' }}" data-i18n="Schemas">Schemas</a>
+    <a href="/admin/schemas" class="{{ 'active' if active == 'admin_schemas' else '' }}" data-i18n="All Schemas">All Schemas</a>
     <a href="/admin/failures" class="{{ 'active' if active == 'admin_failures' else '' }}" data-i18n="Failures">Failures</a>
     {% else %}
     <a href="/usage" class="{{ 'active' if active == 'usage' else '' }}" data-i18n="Usage">Usage</a>
