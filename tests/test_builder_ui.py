@@ -996,6 +996,35 @@ def test_builder_save_confirmation_is_translated():
     assert es[key] == "Esquema guardado: {name}"
 
 
+def test_builder_has_instant_name_validation_and_blocks_save():
+    html = _html()
+    script = _builder_script()
+    assert 'id="builder-validation"' in html
+    assert "novalidate" in html
+    assert "nameInput.required = true" in script
+    assert 'nameInput.pattern = "[a-zA-Z_][a-zA-Z0-9_]*"' in script
+    assert "function builderHasInvalidFields(" in script
+    assert "function updateBuilderValidationState(" in script
+    assert "There are invalid field names." in script
+    assert "Fix invalid field names before saving." in script
+    save = script[script.index("function saveStudioSchema(") :]
+    save = save[: save.index("function duplicateStudioSchema(")]
+    assert "builderHasInvalidFields()" in save
+
+
+def test_builder_filter_appears_from_four_fields():
+    script = _builder_script()
+    block = script[script.index("function updateFieldCount(") :]
+    block = block[: block.index("function setAllNested(")]
+    assert "count >= 4" in block
+    assert "filterInput.style.display" in block
+
+
+def test_builder_optional_header_does_not_wrap():
+    block = _css_block(r"\.field-header \.fh-opt")
+    assert "white-space: nowrap" in block
+
+
 def test_builder_supports_studio_mode():
     script = _builder_script()
     assert "window.SMD_STUDIO =" in script
