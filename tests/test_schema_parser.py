@@ -112,6 +112,40 @@ class User(BaseModel):
     assert types["nickname"] == "str"
 
 
+def test_parse_pep604_optional_and_builtin_generics():
+    code = """
+from pydantic import BaseModel
+
+class Item(BaseModel):
+    sku: str
+
+class Order(BaseModel):
+    name: str | None
+    note: None | str
+    tags: list[str]
+    items: list[Item]
+"""
+    result = parse_schema(code)
+    fields = {f["name"]: f for f in result["fields"]}
+    assert fields["name"]["type"] == "str"
+    assert fields["name"]["optional"] is True
+    assert fields["note"]["type"] == "str"
+    assert fields["note"]["optional"] is True
+    assert fields["tags"]["type"] == "List[str]"
+    assert fields["items"]["type"] == "List[Object]"
+    assert fields["items"]["children"][0]["name"] == "sku"
+
+
+def test_parse_strict_rejects_unsupported_types():
+    with pytest.raises(ValueError, match="Unsupported type"):
+        parse_schema("class X(BaseModel):\n    data: dict", strict=True)
+
+
+def test_parse_strict_rejects_non_none_union():
+    with pytest.raises(ValueError, match="Only union with None"):
+        parse_schema("class X(BaseModel):\n    data: str | int", strict=True)
+
+
 def test_parse_no_models():
     with pytest.raises(ValueError, match="No BaseModel subclass found"):
         parse_schema("x = 1")
