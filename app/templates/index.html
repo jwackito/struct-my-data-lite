@@ -7,7 +7,7 @@
     body {
       max-width: 720px;
     }
-    @media (min-width: 1024px) {
+    @media (min-width: 960px) {
       body { max-width: 1200px; }
     }
     h1 { margin-bottom: 1.5rem; }
@@ -505,6 +505,167 @@
     [data-theme="dark"] .schema-preview { background: #1a1a1a; border-color: #404040; color: #9ca3af; }
     [data-theme="dark"] .schema-preview-fields { color: #e5e5e5; }
 
+    .extract-form { display: flex; flex-direction: column; gap: 1rem; }
+    .extract-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .extract-card h2 {
+      margin: 0 0 0.6rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .extract-documents h2 { margin-bottom: 0.75rem; }
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      background: #f8fafc;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone:hover,
+    .dropzone:focus-visible,
+    .dropzone.dragover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      outline: none;
+    }
+    .dropzone-title { margin: 0 0 0.25rem; font-weight: 600; color: #0f172a; }
+    .dropzone-hint { margin: 0; font-size: 0.75rem; color: #64748b; }
+    .dropzone-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .file-list {
+      list-style: none;
+      margin: 0.75rem 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.55rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.8rem;
+    }
+    .file-kind {
+      flex: 0 0 auto;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 4px;
+      padding: 0.1rem 0.3rem;
+    }
+    .file-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-size { flex: 0 0 auto; color: #64748b; font-size: 0.72rem; }
+    .file-remove {
+      flex: 0 0 auto;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0.15rem 0.3rem;
+      border-radius: 4px;
+    }
+    .file-remove:hover { background: #fef2f2; color: #dc2626; }
+    .model-meta { margin-top: 0.5rem; }
+    .model-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+    .model-badge.vision { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .vision-warning {
+      margin-top: 0.6rem;
+      padding: 0.5rem 0.6rem;
+      border-left: 3px solid #d97706;
+      background: #fffbeb;
+      color: #92400e;
+      font-size: 0.78rem;
+      border-radius: 4px;
+    }
+    .extract-hint {
+      margin: 0 0 0.4rem;
+      font-size: 0.75rem;
+      color: #64748b;
+      min-height: 1rem;
+    }
+    .extract-submit button { width: 100%; }
+    .extract-error {
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 0.5rem 0.6rem;
+    }
+    @media (min-width: 960px) {
+      .extract-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        grid-template-areas:
+          "documents model"
+          "documents schema"
+          "documents errors"
+          "documents submit";
+        align-items: start;
+      }
+      .extract-documents { grid-area: documents; }
+      .extract-model { grid-area: model; }
+      .extract-schema { grid-area: schema; }
+      .extract-error { grid-area: errors; }
+      .extract-submit { grid-area: submit; }
+      .extract-schema { display: flex; flex-direction: column; }
+    }
+    .extract-schema .builder-card {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      overflow: visible;
+    }
+    .extract-schema .builder-card-header {
+      padding: 0;
+      background: transparent;
+      border: 0;
+    }
+    .extract-schema .builder-header-row { display: block; }
+    .extract-schema .schema-picker { display: block; }
+    .extract-schema .schema-picker select { width: 100%; max-width: none; }
+    [data-theme="dark"] .extract-card { background: #1a1a1a; border-color: #404040; }
+    [data-theme="dark"] .extract-card h2, [data-theme="dark"] .dropzone-title { color: #e5e5e5; }
+    [data-theme="dark"] .dropzone { background: #232323; border-color: #555; }
+    [data-theme="dark"] .dropzone:hover,
+    [data-theme="dark"] .dropzone:focus-visible,
+    [data-theme="dark"] .dropzone.dragover { background: #1e3a5f; border-color: #2563eb; }
+    [data-theme="dark"] .file-item { background: #2d2d2d; border-color: #555; color: #e5e5e5; }
+    [data-theme="dark"] .file-kind { background: #1e3a5f; color: #93c5fd; border-color: #1e40af; }
+    [data-theme="dark"] .file-remove { color: #9ca3af; }
+    [data-theme="dark"] .model-badge { background: #2d2d2d; color: #9ca3af; border-color: #555; }
+    [data-theme="dark"] .model-badge.vision { background: #1e3a5f; color: #93c5fd; border-color: #1e40af; }
+    [data-theme="dark"] .vision-warning { background: #78350f; color: #fcd34d; }
+
     .templates-row {
       display: flex;
       gap: 0.25rem;
@@ -786,23 +947,33 @@
       <div id="studio-feedback" class="studio-feedback" role="status" aria-live="polite" hidden></div>
   {% else %}
     <h1>Struct My Data</h1>
-    <form hx-post="/ui/batch-extract" hx-target="#result" enctype="multipart/form-data">
-      <div>
-        <label><span data-i18n="Document">Document</span> <input type="file" name="file" multiple required></label>
+    <form class="extract-form" hx-post="/ui/batch-extract" hx-target="#result" enctype="multipart/form-data">
+      <div class="extract-card extract-documents">
+        <h2 data-i18n="Documents">Documents</h2>
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Drop your files here or click to choose" data-i18n-aria-label="Drop your files here or click to choose">
+          <p class="dropzone-title" data-i18n="Drop your files here or click to choose">Drop your files here or click to choose</p>
+          <p class="dropzone-hint" data-i18n="PDF, DOCX, CSV, TXT or images. Max 10 MB.">PDF, DOCX, CSV, TXT or images. Max 10 MB.</p>
+          <input type="file" id="file-input" name="file" multiple class="dropzone-input">
+        </div>
+        <ul id="file-list" class="file-list"></ul>
+        <div id="file-error" class="validation-error" style="display:none"></div>
       </div>
-      <div>
-        <label><span data-i18n="Model">Model</span>
-          <select name="model_id" id="model-select">
-            <option value="" data-i18n="Loading models...">Loading models...</option>
-          </select>
-        </label>
+      <div class="extract-card extract-model">
+        <h2 data-i18n="Model">Model</h2>
+        <select name="model_id" id="model-select">
+          <option value="" data-i18n="Loading models...">Loading models...</option>
+        </select>
+        <div class="model-meta">
+          <span id="model-capability" class="model-badge" data-i18n="Text only">Text only</span>
+        </div>
+        <div id="vision-warning" class="vision-warning" style="display:none" data-i18n="The selected model cannot process images. Choose a multimodal model or remove the images.">The selected model cannot process images. Choose a multimodal model or remove the images.</div>
       </div>
   {% endif %}
-    <div class="schema-section">
+    <div class="schema-section{% if not studio_mode %} extract-card extract-schema{% endif %}">
       {% if studio_mode %}
         <label data-i18n="Fields to Extract">Fields to Extract</label>
       {% else %}
-        <label data-i18n="Schema">Schema</label>
+        <h2 data-i18n="Schema">Schema</h2>
         <div id="schema-preview" class="schema-preview"></div>
       {% endif %}
       {% if studio_mode %}
@@ -892,11 +1063,14 @@
   {% if studio_mode %}
     </div>
   {% else %}
-    <div id="extract-error" class="validation-error" style="display:none"></div>
-    <button type="submit">
-      <span class="button-label" data-i18n="Extract">Extract</span>
-      <span class="htmx-indicator">⏳ <span data-i18n="Extracting...">Extracting...</span></span>
-    </button>
+    <div id="extract-error" class="validation-error extract-error" style="display:none"></div>
+    <div class="extract-submit">
+      <p id="extract-hint" class="extract-hint" role="status" aria-live="polite"></p>
+      <button type="submit" id="extract-submit">
+        <span class="button-label" data-i18n="Extract">Extract</span>
+        <span class="htmx-indicator">⏳ <span data-i18n="Extracting...">Extracting...</span></span>
+      </button>
+    </div>
     </form>
     <div id="result"></div>
     <div class="tab-panel" id="tab-history"></div>
@@ -1894,6 +2068,7 @@
             });
             sel.appendChild(g2);
           }
+          if (!STUDIO) updateExtractState();
         });
       }
 
@@ -1912,6 +2087,7 @@
           refreshPreview();
           markBuilderClean();
           saveBuilderState();
+          if (!STUDIO) updateExtractState();
           var addBtn = document.getElementById("add-field");
           if (addBtn) addBtn.focus();
           if (window.history && window.history.replaceState) {
@@ -2012,6 +2188,7 @@
             updateAdvancedStatus();
             saveBuilderState();
             switchTab("builder");
+            if (!STUDIO) updateExtractState();
           });
       }
 
@@ -2104,6 +2281,7 @@
                   label += " - $" + m.price_input_usd + "/M in";
                 }
                 opt.textContent = label;
+                opt.dataset.capabilities = (m.capabilities || []).join(",");
                 if (m.description) opt.title = m.description;
                 grp.appendChild(opt);
               });
@@ -2124,6 +2302,7 @@
               if (!found && defaultId) sel.value = defaultId;
               if (!found && !defaultId) sel.value = data.models[0].id;
             }
+            updateModelMeta();
           });
       }
 
@@ -2508,27 +2687,224 @@
       });
 
       var fileInput = document.querySelector('input[type="file"][name="file"]');
-      if (fileInput) {
-        fileInput.addEventListener('change', function() {
-          if (this.files && this.files.length > 0) {
-            var sizes = [];
-            for (var i = 0; i < this.files.length; i++) sizes.push(this.files[i].size);
-            var model = document.getElementById('model-select');
-            fetch('/api/batches/estimate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ file_sizes: sizes, model_id: model ? model.value : '' }),
-            }).then(function(r) { return r.json(); }).then(function(data) {
-              if (data.estimated_cost !== undefined && data.estimated_cost > 0) {
-                var noun = data.documents === 1 ? window.t('document') : window.t('documents');
-                pendingConfirm = window.t('Estimated cost ${cost} for {count} {noun} with {model}. Continue?', {cost: data.estimated_cost.toFixed(6), count: data.documents, noun: noun, model: data.model});
-              }
-            });
+      var MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+      function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      function fileKind(file) {
+        var ext = (file.name.split(".").pop() || "").toUpperCase();
+        if (file.type && file.type.indexOf("image/") === 0) return "IMG";
+        if (["PDF", "DOC", "DOCX", "CSV", "TXT"].indexOf(ext) !== -1) return ext;
+        return ext.slice(0, 4) || "FILE";
+      }
+
+      function hasImageFiles(files) {
+        if (!files) return false;
+        for (var i = 0; i < files.length; i++) {
+          var file = files[i];
+          var ext = (file.name.split(".").pop() || "").toUpperCase();
+          if ((file.type && file.type.indexOf("image/") === 0) ||
+              ["PNG", "JPG", "JPEG", "GIF", "WEBP"].indexOf(ext) !== -1) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function updateModelMeta() {
+        var sel = document.getElementById("model-select");
+        var badge = document.getElementById("model-capability");
+        var warning = document.getElementById("vision-warning");
+        if (!sel || !badge) return;
+        var option = sel.options[sel.selectedIndex];
+        var caps = (option && option.dataset.capabilities ? option.dataset.capabilities : "").split(",");
+        var hasVision = caps.indexOf("vision") !== -1;
+        badge.textContent = hasVision ? window.t("Multimodal") : window.t("Text only");
+        badge.className = "model-badge" + (hasVision ? " vision" : "");
+        if (warning) {
+          var images = hasImageFiles(fileInput ? fileInput.files : null);
+          warning.style.display = images && !hasVision ? "block" : "none";
+        }
+      }
+
+      function estimateBatchCost() {
+        if (!fileInput || !fileInput.files || !fileInput.files.length) {
+          pendingConfirm = null;
+          return;
+        }
+        var sizes = [];
+        for (var i = 0; i < fileInput.files.length; i++) sizes.push(fileInput.files[i].size);
+        var model = document.getElementById("model-select");
+        fetch("/api/batches/estimate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file_sizes: sizes, model_id: model ? model.value : "" }),
+        }).then(function (r) { return r.json(); }).then(function (data) {
+          if (data.estimated_cost !== undefined && data.estimated_cost > 0) {
+            var noun = data.documents === 1 ? window.t("document") : window.t("documents");
+            pendingConfirm = window.t("Estimated cost ${cost} for {count} {noun} with {model}. Continue?", { cost: data.estimated_cost.toFixed(6), count: data.documents, noun: noun, model: data.model });
           } else {
             pendingConfirm = null;
           }
+        }).catch(function () {
+          pendingConfirm = null;
         });
       }
+
+      function updateExtractState() {
+        var submit = document.getElementById("extract-submit");
+        var hint = document.getElementById("extract-hint");
+        if (!submit) return;
+        var files = fileInput ? fileInput.files : null;
+        var hasFiles = !!(files && files.length);
+        var oversized = false;
+        if (files) {
+          for (var i = 0; i < files.length; i++) {
+            if (files[i].size > MAX_FILE_SIZE) oversized = true;
+          }
+        }
+        var sel = document.getElementById("template-select");
+        var hasSchema = !!(sel && sel.value);
+        var reason = "";
+        if (!hasFiles) reason = window.t("Add at least one document");
+        else if (oversized) reason = window.t("File is too large (max 10 MB).");
+        else if (!hasSchema) reason = window.t("Choose a schema");
+        submit.disabled = !!reason;
+        if (hint) hint.textContent = reason;
+        updateModelMeta();
+      }
+
+      function renderFileList() {
+        var list = document.getElementById("file-list");
+        var fileError = document.getElementById("file-error");
+        if (!list || !fileInput) return;
+        list.textContent = "";
+        if (fileError) {
+          fileError.style.display = "none";
+          fileError.textContent = "";
+        }
+        var files = fileInput.files;
+        var oversized = [];
+        for (var i = 0; i < files.length; i++) {
+          var file = files[i];
+          if (file.size > MAX_FILE_SIZE) oversized.push(file.name);
+          var li = document.createElement("li");
+          li.className = "file-item";
+          var kind = document.createElement("span");
+          kind.className = "file-kind";
+          kind.textContent = fileKind(file);
+          var name = document.createElement("span");
+          name.className = "file-name";
+          name.textContent = file.name;
+          name.title = file.name;
+          var size = document.createElement("span");
+          size.className = "file-size";
+          size.textContent = formatFileSize(file.size);
+          var remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "file-remove";
+          remove.textContent = "\u00d7";
+          remove.title = window.t("Remove file");
+          remove.setAttribute("aria-label", window.t("Remove file"));
+          remove.addEventListener("click", (function (index) {
+            return function () { removeFileAt(index); };
+          })(i));
+          li.appendChild(kind);
+          li.appendChild(name);
+          li.appendChild(size);
+          li.appendChild(remove);
+          list.appendChild(li);
+        }
+        if (oversized.length && fileError) {
+          fileError.textContent = window.t("File is too large (max 10 MB).");
+          fileError.style.display = "block";
+        }
+        estimateBatchCost();
+        updateExtractState();
+      }
+
+      function removeFileAt(index) {
+        if (!fileInput) return;
+        var remaining = [];
+        for (var i = 0; i < fileInput.files.length; i++) {
+          if (i !== index) remaining.push(fileInput.files[i]);
+        }
+        try {
+          var dt = new DataTransfer();
+          remaining.forEach(function (f) { dt.items.add(f); });
+          fileInput.files = dt.files;
+        } catch (e) {
+          /* keep the original selection if DataTransfer is unavailable */
+        }
+        renderFileList();
+      }
+
+      function setFiles(fileList) {
+        if (!fileInput) return;
+        try {
+          var dt = new DataTransfer();
+          for (var i = 0; i < fileList.length; i++) dt.items.add(fileList[i]);
+          fileInput.files = dt.files;
+        } catch (e) {
+          /* drop is unavailable but the native input still works */
+        }
+        renderFileList();
+      }
+
+      function initDropzone() {
+        var dropzone = document.getElementById("dropzone");
+        if (!dropzone || !fileInput) return;
+        dropzone.addEventListener("click", function (evt) {
+          if (evt.target === fileInput) return;
+          fileInput.click();
+        });
+        dropzone.addEventListener("keydown", function (evt) {
+          if (evt.key === "Enter" || evt.key === " ") {
+            evt.preventDefault();
+            fileInput.click();
+          }
+        });
+        ["dragenter", "dragover"].forEach(function (name) {
+          dropzone.addEventListener(name, function (evt) {
+            evt.preventDefault();
+            dropzone.classList.add("dragover");
+          });
+        });
+        ["dragleave", "drop"].forEach(function (name) {
+          dropzone.addEventListener(name, function (evt) {
+            evt.preventDefault();
+            dropzone.classList.remove("dragover");
+          });
+        });
+        dropzone.addEventListener("drop", function (evt) {
+          if (evt.dataTransfer && evt.dataTransfer.files && evt.dataTransfer.files.length) {
+            setFiles(evt.dataTransfer.files);
+          }
+        });
+        fileInput.addEventListener("change", renderFileList);
+      }
+
+      if (!STUDIO) {
+        initDropzone();
+        var modelSelect = document.getElementById("model-select");
+        if (modelSelect) modelSelect.addEventListener("change", updateModelMeta);
+        renderFileList();
+      }
+
+      document.addEventListener("i18n:changed", function () {
+        if (STUDIO) {
+          updateStudioBadge();
+          return;
+        }
+        renderSchemaPreview();
+        updateModelMeta();
+        updateExtractState();
+        if (fileInput) renderFileList();
+      });
     })();
   </script>
 {% endblock %}
