@@ -5,7 +5,7 @@
 **Stack:** FastAPI + Jinja + HTMX + Vanilla JS + CSS propio, sin build step
 **Fecha:** 2026-12-11
 
-**Estado de implementación:** Fase 1 (biblioteca de esquemas, navegación, deep links `?schema=`/`?new=1`, duplicado propio y validación al guardar) implementada. Las fases de Estudio, simplificación de Extraer y sistema de diseño siguen pendientes.
+**Estado de implementación:** Fase 1 (biblioteca de esquemas, navegación, deep links, duplicado propio y validación al guardar) implementada. Fase 2/3 v1 implementada: Estudio dedicado con tabs Visual/Código, dirty state, guardado `PUT`/`POST`, fork de compartidos y Extraer simplificado con preview. Pendiente: layout de 2 columnas, dropzone, sistema de diseño completo y sincronización AST avanzada.
 
 ---
 
