@@ -1035,6 +1035,38 @@ def test_builder_supports_studio_mode():
     assert "window.location.href = \"/ui/schemas/\" + data.id;" in script
 
 
+def test_builder_type_options_are_translatable():
+    script = _builder_script()
+    start = script.index("function createTypeOptions(")
+    block = script[start : start + 500]
+    assert 'opt.setAttribute("data-i18n", t[1]);' in block
+
+
+def test_studio_skips_unload_guard_on_intentional_navigation():
+    script = _builder_script()
+    assert "var allowUnload = false;" in script
+
+    start = script.index('window.addEventListener("beforeunload", function (evt) {')
+    block = script[start : start + 240]
+    assert "if (!allowUnload && studioHasChanges())" in block
+
+    for marker in (
+        'window.location.href = "/ui/schemas/" + data.id;',
+        'window.location.href = "/ui/schemas";',
+    ):
+        positions = []
+        pos = script.find(marker)
+        while pos != -1:
+            positions.append(pos)
+            pos = script.find(marker, pos + 1)
+        assert positions, f"missing navigation: {marker}"
+        for pos in positions:
+            before = script[max(0, pos - 400) : pos]
+            assert "allowUnload = true;" in before, (
+                f"navigation {marker} at {pos} does not suppress the unload guard"
+            )
+
+
 def test_builder_code_sync_uses_strict_from_code_endpoint():
     script = _builder_script()
     start = script.index("function applyCodeToBuilder(")
