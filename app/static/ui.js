@@ -19,11 +19,23 @@
     return host;
   }
 
+  function positionToastContainer(host) {
+    var nav = document.querySelector(".nav");
+    if (!nav) return;
+    var bottom = nav.getBoundingClientRect().bottom;
+    if (bottom > 0) host.style.top = Math.round(bottom + 12) + "px";
+  }
+
   function toast(message, opts) {
     if (!message) return;
     opts = opts || {};
     var host = toastContainer();
-    var node = el("div", "toast" + (opts.error ? " error" : ""), message);
+    positionToastContainer(host);
+    var node = el("div", "toast" + (opts.error ? " error" : ""));
+    var icon = el("span", "toast-icon", opts.error ? "!" : "\u2713");
+    var body = el("span", "toast-body", message);
+    node.appendChild(icon);
+    node.appendChild(body);
     node.setAttribute("role", "status");
     node.setAttribute("aria-live", "polite");
     host.appendChild(node);
@@ -40,8 +52,18 @@
       var form = el("form", "smd-dialog-form");
       form.method = "dialog";
 
-      form.appendChild(el("h2", null, opts.title || tr("Confirm")));
-      if (opts.message) form.appendChild(el("p", null, opts.message));
+      var header = el("div", "smd-dialog-header");
+      var icon = el(
+        "div",
+        "smd-dialog-icon " + (opts.danger ? "danger" : withInput ? "info" : ""),
+        opts.danger ? "!" : withInput ? "?" : "!"
+      );
+      var content = el("div", "smd-dialog-content");
+      content.appendChild(el("h2", null, opts.title || tr("Confirm")));
+      if (opts.message) content.appendChild(el("p", null, opts.message));
+      header.appendChild(icon);
+      header.appendChild(content);
+      form.appendChild(header);
 
       var input = null;
       if (withInput) {
