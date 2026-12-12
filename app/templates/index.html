@@ -2575,6 +2575,13 @@
           if (topDelete) topDelete.style.display = "none";
           if (nameInput) nameInput.focus();
         }
+
+        var flash = null;
+        try {
+          flash = sessionStorage.getItem("smd_flash_toast");
+          if (flash) sessionStorage.removeItem("smd_flash_toast");
+        } catch (e) {}
+        if (flash && window.SMDUI) window.SMDUI.toast(flash);
       }
 
       function saveStudioSchema() {
@@ -2623,6 +2630,9 @@
           }
           return r.json().then(function (data) {
             if (!canEdit) {
+              try {
+                sessionStorage.setItem("smd_flash_toast", window.t("Schema saved"));
+              } catch (e) {}
               allowUnload = true;
               window.location.href = "/ui/schemas/" + data.id;
               return;

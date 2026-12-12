@@ -28,6 +28,14 @@
     if (bottom > 0) host.style.top = Math.round(bottom + 12) + "px";
   }
 
+  function repositionToasts() {
+    var host = document.getElementById("smd-toast-container");
+    if (host && host.children.length) positionToastContainer(host);
+  }
+
+  document.addEventListener("i18n:changed", repositionToasts);
+  window.addEventListener("load", repositionToasts);
+
   function toast(message, opts) {
     if (!message) return;
     opts = opts || {};
