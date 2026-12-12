@@ -37,6 +37,7 @@ def test_ui_helpers_expose_toast_confirm_and_prompt():
     assert "smd-dialog-header" in ui
     assert "toast-icon" in ui
     assert 'document.querySelector(".studio-topbar")' in ui
+    assert 'document.addEventListener("i18n:changed", repositionToasts)' in ui
     assert 'setAttribute("role", "status")' in ui
     assert 'evt.key === "Enter"' in ui
 

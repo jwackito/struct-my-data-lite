@@ -1042,6 +1042,19 @@ def test_builder_type_options_are_translatable():
     assert 'opt.setAttribute("data-i18n", t[1]);' in block
 
 
+def test_creating_a_schema_flashes_toast_on_the_edit_page():
+    script = _builder_script()
+    assert (
+        'sessionStorage.setItem("smd_flash_toast", window.t("Schema saved"));'
+        in script
+    )
+
+    init = script[script.index("function initStudioMode(") :]
+    init = init[: init.index("function saveStudioSchema(")]
+    assert 'sessionStorage.getItem("smd_flash_toast")' in init
+    assert "window.SMDUI.toast(flash)" in init
+
+
 def test_studio_skips_unload_guard_on_intentional_navigation():
     script = _builder_script()
     assert "var allowUnload = false;" in script
