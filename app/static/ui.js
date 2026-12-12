@@ -20,9 +20,11 @@
   }
 
   function positionToastContainer(host) {
-    var nav = document.querySelector(".nav");
-    if (!nav) return;
-    var bottom = nav.getBoundingClientRect().bottom;
+    var anchor =
+      document.querySelector(".studio-topbar") ||
+      document.querySelector(".nav");
+    if (!anchor) return;
+    var bottom = anchor.getBoundingClientRect().bottom;
     if (bottom > 0) host.style.top = Math.round(bottom + 12) + "px";
   }
 
