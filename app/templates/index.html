@@ -1046,27 +1046,11 @@
         <div class="tab-panel" id="tab-code">
           <div id="advanced-panel" class="studio-code-panel" style="display:block">
             <div id="advanced-status" class="advanced-status"></div>
-            <textarea name="pydantic_schema" id="schema-code" rows="14" spellcheck="false"></textarea>
-            <div class="advanced-actions">
-              <button type="button" id="code-from-builder" class="btn-secondary" data-i18n="Refresh from builder">Refresh from builder</button>
-              <button type="button" id="code-to-builder" class="btn-secondary" data-i18n="Import into builder">Import into builder</button>
-            </div>
+            <textarea name="pydantic_schema" id="schema-code" rows="16" spellcheck="false"></textarea>
           </div>
         </div>
       {% else %}
-        <div class="advanced-section extract-mode-advanced">
-          <button type="button" id="advanced-toggle" class="advanced-toggle">
-            <span id="advanced-caret">&#9656;</span> <span data-i18n="Advanced">Advanced</span>
-          </button>
-          <div id="advanced-panel" style="display:none">
-            <div id="advanced-status" class="advanced-status"></div>
-            <textarea name="pydantic_schema" id="schema-code" rows="10" spellcheck="false"></textarea>
-            <div class="advanced-actions">
-              <button type="button" id="code-from-builder" class="btn-secondary" data-i18n="Refresh from builder">Refresh from builder</button>
-              <button type="button" id="code-to-builder" class="btn-secondary" data-i18n="Import into builder">Import into builder</button>
-            </div>
-          </div>
-        </div>
+        <textarea name="pydantic_schema" id="schema-code" hidden></textarea>
       {% endif %}
     </div>
   {% if studio_mode %}
@@ -1988,13 +1972,51 @@
         }
       }
 
-      function switchTab(tabId) {
-        if (STUDIO && tabId === "builder" && manualCode) {
-          var toBuilder = document.getElementById("code-to-builder");
-          if (toBuilder) {
-            toBuilder.click();
+      function applyCodeToBuilder() {
+        var code = textarea.value.trim();
+        if (!code) return;
+        fetch("/api/schemas/from-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pydantic_schema: code }),
+        }).then(function (r) {
+          if (!r.ok) {
+            r.json().then(function (e) {
+              var detail = e.detail;
+              var message;
+              if (detail && typeof detail === "object") {
+                message = detail.message || window.t("Parse failed");
+                if (detail.line) {
+                  message = window.t("Line {line}: {message}", { line: detail.line, message: message });
+                }
+              } else {
+                message = window.t(detail) || window.t("Parse failed");
+              }
+              showBuilderError(message);
+              if (STUDIO) showStudioFeedback(message, true);
+            });
             return;
           }
+          return r.json();
+        }).then(function (data) {
+          if (!data) return;
+          hideBuilderError();
+          populateBuilder(data.model_name, data.fields);
+          manualCode = false;
+          studioCodeDirty = false;
+          refreshPreview();
+          updateAdvancedStatus();
+          saveBuilderState();
+          markBuilderDirty();
+          if (STUDIO) updateStudioBadge();
+          switchTab("builder");
+        });
+      }
+
+      function switchTab(tabId) {
+        if (STUDIO && tabId === "builder" && manualCode) {
+          applyCodeToBuilder();
+          return;
         }
         if (STUDIO && tabId === "code" && !manualCode) {
           textarea.value = buildSchemaCode(currentModelName(), collectFields(fieldList));
@@ -2045,22 +2067,6 @@
       }
       updateFieldCount();
 
-      var advancedToggle = document.getElementById("advanced-toggle");
-      if (advancedToggle) {
-        advancedToggle.addEventListener("click", function () {
-          var caret = document.getElementById("advanced-caret");
-          if (advancedPanelOpen()) {
-            advancedPanel.style.display = "none";
-            caret.innerHTML = "&#9656;";
-          } else {
-            advancedPanel.style.display = "block";
-            caret.innerHTML = "&#9662;";
-            refreshPreview();
-            updateAdvancedStatus();
-          }
-        });
-      }
-
       textarea.addEventListener("input", function () {
         manualCode = true;
         if (STUDIO) {
@@ -2070,54 +2076,6 @@
         }
         updateAdvancedStatus();
         scheduleBuilderSave();
-      });
-
-      document.getElementById("code-from-builder").addEventListener("click", function () {
-        manualCode = false;
-        refreshPreview();
-        updateAdvancedStatus();
-        saveBuilderState();
-      });
-
-      document.getElementById("code-to-builder").addEventListener("click", function () {
-        var code = textarea.value.trim();
-        if (!code) return;
-        fetch("/api/schemas/from-code", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pydantic_schema: code }),
-        }).then(function (r) {
-          if (!r.ok) {
-            r.json().then(function (e) {
-              var detail = e.detail;
-              var message;
-              if (detail && typeof detail === "object") {
-                message = detail.message || window.t("Parse failed");
-                if (detail.line) {
-                  message = window.t("Line {line}: {message}", { line: detail.line, message: message });
-                }
-              } else {
-                message = window.t(detail) || window.t("Parse failed");
-              }
-              showBuilderError(message);
-              if (STUDIO) showStudioFeedback(message, true);
-            });
-            return;
-          }
-          return r.json();
-        }).then(function (data) {
-          if (!data) return;
-          hideBuilderError();
-          populateBuilder(data.model_name, data.fields);
-          manualCode = false;
-          studioCodeDirty = false;
-          refreshPreview();
-          updateAdvancedStatus();
-          saveBuilderState();
-          markBuilderDirty();
-          if (STUDIO) updateStudioBadge();
-          switchTab("builder");
-        });
       });
 
       function loadTemplateList() {

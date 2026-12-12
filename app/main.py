@@ -277,19 +277,28 @@ async def license_file():
     return FileResponse("LICENSE", media_type="text/plain")
 
 
+_NO_CACHE = {"Cache-Control": "no-cache, must-revalidate"}
+
+
 @app.get("/i18n.js")
 async def i18n_js():
-    return FileResponse("app/static/i18n.js")
+    return FileResponse("app/static/i18n.js", headers=_NO_CACHE)
 
 
 @app.get("/app.css")
 async def app_css():
-    return FileResponse("app/static/app.css", media_type="text/css")
+    return FileResponse(
+        "app/static/app.css", media_type="text/css", headers=_NO_CACHE
+    )
 
 
 @app.get("/ui.js")
 async def ui_js():
-    return FileResponse("app/static/ui.js", media_type="application/javascript")
+    return FileResponse(
+        "app/static/ui.js",
+        media_type="application/javascript",
+        headers=_NO_CACHE,
+    )
 
 
 @app.get("/vendor/sortable.min.js")
