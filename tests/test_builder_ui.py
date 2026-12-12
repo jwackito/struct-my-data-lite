@@ -36,11 +36,8 @@ def test_builder_core_elements_present():
         "field-list",
         "add-field",
         "builder-error",
-        "advanced-toggle",
         "advanced-panel",
         "schema-code",
-        "code-from-builder",
-        "code-to-builder",
         "template-select",
         "template-load",
         "template-save",
@@ -971,8 +968,8 @@ def test_builder_resets_the_change_baseline_after_loads_and_saves():
     save = save[: save.index('document.getElementById("template-copy")')]
     assert "markBuilderClean();" in save
 
-    imported = script[script.index('document.getElementById("code-to-builder")') :]
-    imported = imported[: imported.index('document.getElementById("template-save")')]
+    imported = script[script.index("function applyCodeToBuilder(") :]
+    imported = imported[: imported.index("function switchTab(")]
     assert "markBuilderDirty();" in imported
 
 
@@ -1040,8 +1037,8 @@ def test_builder_supports_studio_mode():
 
 def test_builder_code_sync_uses_strict_from_code_endpoint():
     script = _builder_script()
-    start = script.index('document.getElementById("code-to-builder").addEventListener')
-    block = script[start : start + 1400]
+    start = script.index("function applyCodeToBuilder(")
+    block = script[start : start + 1600]
     assert 'fetch("/api/schemas/from-code"' in block
     assert "Line {line}: {message}" in block
 

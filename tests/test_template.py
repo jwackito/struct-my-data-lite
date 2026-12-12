@@ -84,11 +84,16 @@ def test_schema_field_still_submitted():
     assert 'name="pydantic_schema"' in _html(), "pydantic_schema input must remain in the form"
 
 
-def test_advanced_debug_panel_present():
+def test_manual_code_buttons_removed():
     html = _html()
-    for marker in ('id="advanced-toggle"', 'id="advanced-panel"', 'id="advanced-status"',
-                   'id="code-from-builder"', 'id="code-to-builder"'):
-        assert marker in html, f"Missing {marker} in Advanced debug panel"
+    script = _script()
+    assert 'id="advanced-toggle"' not in html
+    assert 'id="code-from-builder"' not in html
+    assert 'id="code-to-builder"' not in html
+    assert 'id="advanced-panel"' in html
+    assert 'id="advanced-status"' in html
+    assert 'name="pydantic_schema"' in html
+    assert "function applyCodeToBuilder(" in script
 
 
 def test_submit_generates_schema_from_builder():
