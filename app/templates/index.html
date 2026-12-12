@@ -1078,6 +1078,7 @@
       var studioSchema = window.SMD_STUDIO_SCHEMA || null;
       var studioNameDirty = false;
       var studioCodeDirty = false;
+      var allowUnload = false;
 
       var SIMPLE_TYPES = [
         ["str", "string"],
@@ -1132,6 +1133,7 @@
         return types.map(function (t) {
           var opt = document.createElement("option");
           opt.value = t[0];
+          opt.setAttribute("data-i18n", t[1]);
           opt.textContent = window.t(t[1]);
           if (t[0] === (selected || "str")) opt.selected = true;
           return opt;
@@ -2518,7 +2520,10 @@
           backLink.addEventListener("click", function (evt) {
             if (!studioHasChanges()) return;
             evt.preventDefault();
-            var goBack = function () { window.location.href = backLink.getAttribute("href"); };
+            var goBack = function () {
+              allowUnload = true;
+              window.location.href = backLink.getAttribute("href");
+            };
             if (window.SMDUI) {
               window.SMDUI.confirm({
                 title: window.t("Unsaved changes"),
@@ -2531,7 +2536,7 @@
           });
         }
         window.addEventListener("beforeunload", function (evt) {
-          if (studioHasChanges()) {
+          if (!allowUnload && studioHasChanges()) {
             evt.preventDefault();
             evt.returnValue = "";
           }
@@ -2618,6 +2623,7 @@
           }
           return r.json().then(function (data) {
             if (!canEdit) {
+              allowUnload = true;
               window.location.href = "/ui/schemas/" + data.id;
               return;
             }
@@ -2675,6 +2681,7 @@
               });
             }
             return r.json().then(function (data) {
+              allowUnload = true;
               window.location.href = "/ui/schemas/" + data.id;
             });
           }).catch(function () {
@@ -2701,6 +2708,7 @@
               showStudioFeedback(window.t("Could not delete schema."), true);
               return;
             }
+            allowUnload = true;
             window.location.href = "/ui/schemas";
           }).catch(function () {
             showStudioFeedback(window.t("Could not delete schema."), true);
