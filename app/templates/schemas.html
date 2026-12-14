@@ -1,0 +1,425 @@
+{% extends "base.html" %}
+{% block title %}<title data-i18n="Schemas">Schemas</title>{% endblock %}
+{% block head %}
+  <style>
+    body { max-width: 1100px; }
+    .library-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+    .library-tabs {
+      display: inline-flex;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .library-tab {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #475569;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.45rem 0.8rem;
+      cursor: pointer;
+    }
+    .library-tab + .library-tab { border-left: 1px solid #e2e8f0; }
+    .library-tab.active { background: #eff6ff; color: #1d4ed8; }
+    .library-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .library-actions input[type="search"] {
+      min-width: 220px;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 0.85rem;
+    }
+    .library-actions .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem 0.8rem;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .library-actions .btn-primary:hover { background: #1d4ed8; text-decoration: none; }
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+    .schema-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .schema-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .schema-card h3 {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .schema-meta {
+      font-size: 0.78rem;
+      color: #64748b;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.6rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.12rem 0.4rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-shared { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-mine { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .schema-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: auto;
+    }
+    .schema-actions button,
+    .schema-actions a {
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      border-radius: 6px;
+      padding: 0.3rem 0.5rem;
+      font: inherit;
+      font-size: 0.75rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .schema-actions button:hover,
+    .schema-actions a:hover { background: #f1f5f9; text-decoration: none; }
+    .schema-actions .use { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .schema-actions .use:hover { background: #1d4ed8; }
+    .schema-actions .danger { color: #dc2626; border-color: #fecaca; }
+    .schema-actions .danger:hover { background: #fef2f2; }
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #64748b;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .empty-state p { margin: 0 0 0.75rem; }
+    .empty-state a {
+      display: inline-block;
+      padding: 0.5rem 0.8rem;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .schema-status {
+      margin-bottom: 1rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      border-left: 3px solid #16a34a;
+      background: #f0fdf4;
+      color: #166534;
+    }
+    .schema-status.error {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .schema-loading { color: #64748b; font-size: 0.9rem; }
+
+    [data-theme="dark"] .library-tabs,
+    [data-theme="dark"] .schema-card,
+    [data-theme="dark"] .empty-state { background: #1a1a1a; border-color: #404040; }
+    [data-theme="dark"] .library-tab { color: #9ca3af; }
+    [data-theme="dark"] .library-tab + .library-tab { border-left-color: #404040; }
+    [data-theme="dark"] .library-tab.active { background: #1e3a5f; color: #93c5fd; }
+    [data-theme="dark"] .library-actions input[type="search"],
+    [data-theme="dark"] .schema-actions button,
+    [data-theme="dark"] .schema-actions a { background: #2d2d2d; color: #e5e5e5; border-color: #555; }
+    [data-theme="dark"] .schema-actions button:hover,
+    [data-theme="dark"] .schema-actions a:hover { background: #3a3a3a; }
+    [data-theme="dark"] .schema-actions .use { background: #2563eb; border-color: #2563eb; color: #fff; }
+    [data-theme="dark"] .schema-actions .danger { color: #fca5a5; border-color: #7f1d1d; }
+    [data-theme="dark"] .schema-status { background: #064e3b; color: #6ee7b7; }
+    [data-theme="dark"] .schema-status.error { background: #7f1d1d; color: #fca5a5; }
+    [data-theme="dark"] .badge-shared { background: #1e3a5f; color: #93c5fd; border-color: #1e40af; }
+    [data-theme="dark"] .badge-mine { background: #064e3b; color: #6ee7b7; border-color: #065f46; }
+  </style>
+{% endblock %}
+{% block content %}
+  <h1 data-i18n="Schemas">Schemas</h1>
+  <div id="schema-library">
+    <div class="library-toolbar">
+      <div class="library-tabs" id="schema-tabs" role="tablist">
+        <button type="button" class="library-tab active" data-filter="mine" role="tab" aria-selected="true" data-i18n="My schemas">My schemas</button>
+        <button type="button" class="library-tab" data-filter="shared" role="tab" aria-selected="false" data-i18n="Shared">Shared</button>
+      </div>
+      <div class="library-actions">
+        <input type="search" id="schema-search" placeholder="Search schemas..." data-i18n-ph="Search schemas..." aria-label="Search schemas">
+        <a class="btn-primary" href="/ui/schemas/new" data-i18n="New schema">New schema</a>
+      </div>
+    </div>
+    <div id="schema-status" class="schema-status" role="status" aria-live="polite" hidden></div>
+    <div id="schema-list" class="schema-grid" aria-live="polite">
+      <p class="schema-loading" data-i18n="Loading...">Loading...</p>
+    </div>
+    <div id="schema-empty" class="empty-state" hidden></div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script>
+    (function () {
+      var state = { filter: "mine", query: "", mine: [], shared: [] };
+      var listEl = document.getElementById("schema-list");
+      var emptyEl = document.getElementById("schema-empty");
+      var statusEl = document.getElementById("schema-status");
+      var searchEl = document.getElementById("schema-search");
+      var tabsEl = document.getElementById("schema-tabs");
+      var statusTimer = null;
+
+      function esc(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showStatus(message, isError) {
+        if (window.SMDUI) {
+          window.SMDUI.toast(message, { error: isError });
+          return;
+        }
+        if (statusTimer) clearTimeout(statusTimer);
+        statusEl.textContent = message;
+        statusEl.className = isError ? "schema-status error" : "schema-status";
+        statusEl.hidden = false;
+        statusTimer = setTimeout(function () { statusEl.hidden = true; }, 3500);
+      }
+
+      function formatDate(value) {
+        if (!value) return "";
+        try {
+          return new Date(value).toLocaleDateString(document.documentElement.lang || undefined);
+        } catch (e) {
+          return value;
+        }
+      }
+
+      function renderEmpty(isShared, hasQuery) {
+        if (hasQuery) {
+          emptyEl.innerHTML = "<p>" + esc(window.t("No schemas match your search.")) + "</p>";
+          return;
+        }
+        if (isShared) {
+          emptyEl.innerHTML = "<p>" + esc(window.t("No shared schemas yet.")) + "</p>";
+          return;
+        }
+        emptyEl.innerHTML =
+          "<p>" + esc(window.t("No schemas yet. Create one to reuse it in your extractions.")) + "</p>" +
+          '<a href="/ui/schemas/new">' + esc(window.t("Create your first schema")) + "</a>";
+      }
+
+      function cardHtml(schema, isShared) {
+        var badge = isShared
+          ? '<span class="badge badge-shared">' + esc(window.t("Shared")) + "</span>"
+          : '<span class="badge badge-mine">' + esc(window.t("Mine")) + "</span>";
+        var owner = isShared && schema.owner_name
+          ? '<span>' + esc(window.t("by {owner}", { owner: schema.owner_name })) + "</span>"
+          : "";
+        var updated = schema.updated_at
+          ? '<span>' + esc(window.t("Updated {date}", { date: formatDate(schema.updated_at) })) + "</span>"
+          : "";
+        var actions =
+          '<a class="use" href="/?schema=' + encodeURIComponent(schema.id) + '#builder">' + esc(window.t("Use")) + "</a>";
+        if (!isShared) {
+          actions +=
+            '<a href="/ui/schemas/' + encodeURIComponent(schema.id) + '">' + esc(window.t("Edit")) + "</a>" +
+            '<button type="button" data-action="duplicate" data-id="' + esc(schema.id) + '" data-name="' + esc(schema.name) + '">' + esc(window.t("Duplicate")) + "</button>" +
+            '<a href="/api/schemas/' + encodeURIComponent(schema.id) + '/export" target="_blank" rel="noopener">' + esc(window.t("Export .py")) + "</a>" +
+            '<button type="button" class="danger" data-action="delete" data-id="' + esc(schema.id) + '" data-name="' + esc(schema.name) + '">' + esc(window.t("Delete")) + "</button>";
+        } else {
+          actions +=
+            '<button type="button" data-action="duplicate" data-id="' + esc(schema.id) + '" data-name="' + esc(schema.name) + '">' + esc(window.t("Duplicate")) + "</button>";
+        }
+        return (
+          '<article class="schema-card">' +
+            '<div class="schema-card-head"><h3>' + esc(schema.name) + "</h3>" + badge + "</div>" +
+            '<div class="schema-meta">' + owner + updated + "</div>" +
+            '<div class="schema-actions">' + actions + "</div>" +
+          "</article>"
+        );
+      }
+
+      function render() {
+        var isShared = state.filter === "shared";
+        var source = isShared ? state.shared : state.mine;
+        var query = state.query.trim().toLowerCase();
+        var rows = source.filter(function (s) {
+          return !query || String(s.name || "").toLowerCase().indexOf(query) !== -1;
+        });
+        if (!rows.length) {
+          listEl.innerHTML = "";
+          renderEmpty(isShared, !!query);
+          emptyEl.hidden = false;
+          return;
+        }
+        emptyEl.hidden = true;
+        listEl.innerHTML = rows.map(function (s) { return cardHtml(s, isShared); }).join("");
+      }
+
+      function load() {
+        listEl.innerHTML = '<p class="schema-loading">' + esc(window.t("Loading...")) + "</p>";
+        emptyEl.hidden = true;
+        Promise.all([
+          fetch("/api/schemas").then(function (r) {
+            if (!r.ok) throw new Error("schemas");
+            return r.json();
+          }),
+          fetch("/api/schemas/shared").then(function (r) {
+            if (!r.ok) throw new Error("shared");
+            return r.json();
+          }),
+        ])
+          .then(function (result) {
+            state.mine = result[0];
+            state.shared = result[1];
+            render();
+          })
+          .catch(function () {
+            listEl.innerHTML = "";
+            showStatus(window.t("Could not load schemas."), true);
+          });
+      }
+
+      function duplicateSchema(id, name) {
+        var proposed = name + "_copia";
+        var ask = window.SMDUI
+          ? window.SMDUI.prompt({
+              title: window.t("Duplicate"),
+              label: window.t("Name for the copy:"),
+              value: proposed,
+              confirmLabel: window.t("Duplicate"),
+            })
+          : Promise.resolve(window.prompt(window.t("Name for the copy:"), proposed));
+        ask.then(function (chosen) {
+          if (chosen == null) return;
+          chosen = String(chosen).trim();
+          if (!chosen) return;
+          fetch("/api/schemas/" + encodeURIComponent(id) + "/duplicate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: chosen }),
+          }).then(function (r) {
+            if (!r.ok) {
+              return r.json().then(function (e) {
+                showStatus(window.t(e.detail) || window.t("Could not duplicate schema."), true);
+              });
+            }
+            return r.json().then(function (data) {
+              showStatus(window.t("Schema duplicated: {name}", { name: data.name }));
+              load();
+            });
+          }).catch(function () {
+            showStatus(window.t("Could not duplicate schema."), true);
+          });
+        });
+      }
+
+      function deleteSchema(id, name) {
+        var message = window.t("Delete schema {name}? This cannot be undone.", { name: name });
+        var ask = window.SMDUI
+          ? window.SMDUI.confirm({
+              title: window.t("Delete"),
+              message: message,
+              confirmLabel: window.t("Delete"),
+              danger: true,
+            })
+          : Promise.resolve(window.confirm(message));
+        ask.then(function (ok) {
+          if (!ok) return;
+          fetch("/api/schemas/" + encodeURIComponent(id), { method: "DELETE" }).then(function (r) {
+            if (!r.ok) {
+              showStatus(window.t("Could not delete schema."), true);
+              return;
+            }
+            showStatus(window.t("Schema deleted."));
+            load();
+          }).catch(function () {
+            showStatus(window.t("Could not delete schema."), true);
+          });
+        });
+      }
+
+      tabsEl.addEventListener("click", function (event) {
+        var tab = event.target.closest("[data-filter]");
+        if (!tab) return;
+        state.filter = tab.getAttribute("data-filter");
+        tabsEl.querySelectorAll("[data-filter]").forEach(function (el) {
+          var active = el === tab;
+          el.classList.toggle("active", active);
+          el.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        render();
+      });
+
+      searchEl.addEventListener("input", function () {
+        state.query = searchEl.value;
+        render();
+      });
+
+      listEl.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-action]");
+        if (!button) return;
+        var id = button.getAttribute("data-id");
+        var name = button.getAttribute("data-name") || "";
+        if (button.getAttribute("data-action") === "duplicate") duplicateSchema(id, name);
+        if (button.getAttribute("data-action") === "delete") deleteSchema(id, name);
+      });
+
+      document.addEventListener("i18n:changed", function () {
+        render();
+      });
+
+      load();
+    })();
+  </script>
+{% endblock %}

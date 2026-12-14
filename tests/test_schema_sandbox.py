@@ -20,6 +20,23 @@ def test_valid_model_is_accepted():
     assert "Person" in ns
 
 
+def test_pep604_optional_union_is_accepted():
+    code = (
+        "from pydantic import BaseModel\n\n"
+        "class Person(BaseModel):\n"
+        "    name: str | None = None\n"
+    )
+    validate_schema(code)
+    ns = safe_exec(code)
+    assert "Person" in ns
+
+
+def test_non_none_union_is_rejected():
+    code = "class X(BaseModel):\n    value: str | int\n"
+    with pytest.raises(ValueError):
+        validate_schema(code)
+
+
 def test_import_dunder_call_is_rejected():
     code = "x = __import__('os')\n"
     with pytest.raises(ValueError):

@@ -26,21 +26,74 @@ def _script():
     return match.group(1)
 
 
-def test_code_tab_and_generate_button_removed():
+def test_studio_code_tab_present():
     html = _html()
-    assert 'data-tab="code"' not in html, "Code tab must be removed from the tab bar"
-    assert 'id="generate-code"' not in html, "Generate Code button must be removed"
+    assert 'data-tab="code"' in html, "Studio must expose the Python code tab"
+    assert 'id="generate-code"' not in html, "Generate Code button must not exist"
+
+
+def test_extractor_uses_schema_preview():
+    html = _html()
+    assert 'id="schema-preview"' in html
+    assert 'id="extract-error"' in html
+    assert ".extract-mode .builder-scroll" in html
+    assert ".extract-mode .templates-row" in html
+    assert "function renderSchemaPreview(" in _script()
+
+
+def test_extractor_dropzone_and_model_capabilities():
+    html = _html()
+    for element_id in [
+        "dropzone",
+        "file-input",
+        "file-list",
+        "file-error",
+        "model-capability",
+        "vision-warning",
+        "extract-submit",
+        "extract-hint",
+    ]:
+        assert f'id="{element_id}"' in html, f"missing #{element_id}"
+    script = _script()
+    for function_name in [
+        "initDropzone",
+        "renderFileList",
+        "removeFileAt",
+        "setFiles",
+        "updateModelMeta",
+        "updateExtractState",
+    ]:
+        assert f"function {function_name}(" in script
+    assert "opt.dataset.capabilities" in script
+    assert '"vision"' in script or "'vision'" in script
+    assert 'document.addEventListener("i18n:changed"' in script
+    assert "renderFileList();" in script
+
+
+def test_extractor_uses_two_column_layout():
+    html = _html()
+    assert ".extract-form {" in html
+    assert "grid-template-areas:" in html
+    assert '"documents model"' in html
+    assert 'class="extract-card extract-documents"' in html
+    assert 'class="extract-card extract-model"' in html
+    assert "extract-card extract-schema" in html
 
 
 def test_schema_field_still_submitted():
     assert 'name="pydantic_schema"' in _html(), "pydantic_schema input must remain in the form"
 
 
-def test_advanced_debug_panel_present():
+def test_manual_code_buttons_removed():
     html = _html()
-    for marker in ('id="advanced-toggle"', 'id="advanced-panel"', 'id="advanced-status"',
-                   'id="code-from-builder"', 'id="code-to-builder"'):
-        assert marker in html, f"Missing {marker} in Advanced debug panel"
+    script = _script()
+    assert 'id="advanced-toggle"' not in html
+    assert 'id="code-from-builder"' not in html
+    assert 'id="code-to-builder"' not in html
+    assert 'id="advanced-panel"' in html
+    assert 'id="advanced-status"' in html
+    assert 'name="pydantic_schema"' in html
+    assert "function applyCodeToBuilder(" in script
 
 
 def test_submit_generates_schema_from_builder():

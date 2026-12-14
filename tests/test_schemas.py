@@ -279,3 +279,24 @@ def test_schema_ui_elements():
     assert "/schemas/shared" in script_match.group(1)
     assert "/duplicate" in script_match.group(1)
     assert "/schemas/import" in script_match.group(1)
+
+
+@pytest.mark.asyncio
+async def test_parse_endpoint_returns_the_root_model(async_client):
+    await async_client.post("/auth/register", json=REGISTER)
+    code = (
+        "from pydantic import BaseModel\n\n"
+        "class User(BaseModel):\n"
+        "    name: str\n"
+        "    address: Address\n\n"
+        "class Address(BaseModel):\n"
+        "    city: str\n"
+    )
+    r = await async_client.post("/schemas/parse", json={"pydantic_schema": code})
+    assert r.status_code == 200
+    data = r.json()
+    assert data["model_name"] == "User"
+    assert [f["name"] for f in data["fields"]] == ["name", "address"]
+    address = data["fields"][1]
+    assert address["type"] == "Object"
+    assert [c["name"] for c in address["children"]] == ["city"]
